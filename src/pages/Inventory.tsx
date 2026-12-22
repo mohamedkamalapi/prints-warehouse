@@ -1,0 +1,236 @@
+import { useEffect, useMemo, useState } from 'react'
+import * as XLSX from 'xlsx'
+import { Pencil, Plus, Printer, Download, AlertTriangle } from 'lucide-react'
+import { supabase } from '../lib/supabase'
+import { useRefreshSignal } from '../lib/useRefresh'
+import { useAuth } from '../context/AuthContext'
+import { Card, EmptyState, Field, Loading, Modal, PageHeader, SearchBox, useToast } from '../components/ui'
+import { Select } from '../components/Select'
+import { printArea } from '../lib/print'
+import { cx, fmtQty, num } from '../lib/utils'
+import type { Category, Item, ItemStock, Unit } from '../lib/types'
+
+export default function Inventory() {
+  const refreshN = useRefreshSignal()
+  const { can } = useAuth()
+  const toast = useToast()
+  const [items, setItems] = useState<Item[]>([])
+  const [stock, setStock] = useState<Record<string, number>>({})
+  const [cats, setCats] = useState<Category[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  const [loading, setLoading] = useState(true)
+  const [q, setQ] = useState('')
+  const [cat, setCat] = useState('')
+  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out' | 'below'>('all')
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<Item | null>(null)
+  const [form, setForm] = useState({ code: '', name: '', barcode: '', category_id: '', unit_id: '', min_qty: '0', notes: '', is_active: true })
+  const [saving, setSaving] = useState(false)
+
+  const load = async () => {
+    setLoading(true)
+    const [it, st, ct, un] = await Promise.all([
+      supabase.from('items').select('*, categories(name), units(name)').order('code'),
+      supabase.from('item_stock').select('*'),
+      supabase.from('categories').select('*').eq('is_active', true).order('sort_order'),
+      supabase.from('units').select('*').eq('is_active', true),
+    ])
+    setItems((it.data as Item[]) || [])
+    const map: Record<string, number> = {}
+    for (const s of (st.data as ItemStock[]) || []) map[s.item_id] = num(s.qty)
+    setStock(map)
+    setCats((ct.data as Category[]) || [])
+    setUnits((un.data as Unit[]) || [])
+    setLoading(false)
+  }
+
+  useEffect(() => { load() }, [refreshN])
+
+  const filtered = useMemo(() => {
+    const term = q.trim().toLowerCase()
+    return items.filter((i) => {
+      if (term && !(i.name.toLowerCase().includes(term) || i.code.toLowerCase().includes(term) || (i.barcode || '').toLowerCase().includes(term))) return false
+      if (cat && i.category_id !== cat) return false
+      const qty = num(stock[i.id])
+      if (stockFilter === 'in' && qty <= 0) return false
+      if (stockFilter === 'out' && qty > 0) return false
+      if (stockFilter === 'below' && !(qty <= num(i.min_qty))) return false
+      return true
+    })
+  }, [items, q, cat, stockFilter, stock])
+
+  const openNew = () => {
+    setEditing(null)
+    setForm({ code: '', name: '', barcode: '', category_id: cats[0]?.id || '', unit_id: units[0]?.id || '', min_qty: '0', notes: '', is_active: true })
+    setOpen(true)
+  }
+
+  const openEdit = (i: Item) => {
+    setEditing(i)
+    setForm({
+      code: i.code, name: i.name, barcode: i.barcode || '', category_id: i.category_id || '', unit_id: i.unit_id || '',
+      min_qty: String(i.min_qty ?? 0), notes: i.notes || '', is_active: i.is_active,
+    })
+    setOpen(true)
+  }
+
+  const save = async () => {
+    if (!form.code.trim() || !form.name.trim()) { toast('الكود والاسم مطلوبان', 'err'); return }
+    setSaving(true)
+    const payload = {
+      code: form.code.trim(), name: form.name.trim(), barcode: form.barcode.trim() || null,
+      category_id: form.category_id || null, unit_id: form.unit_id || null,
+      min_qty: num(form.min_qty), notes: form.notes || null, is_active: form.is_active,
+    }
+    const { error } = editing
+      ? await supabase.from('items').update(payload).eq('id', editing.id)
+      : await supabase.from('items').insert(payload)
+    setSaving(false)
+    if (error) { toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل' : 'تعذر الحفظ: ' + error.message, 'err'); return }
+    toast(editing ? 'تم تعديل الصنف' : 'تم إضافة الصنف')
+    setOpen(false)
+    load()
+  }
+
+  const exportExcel = () => {
+    const rows = filtered.map((i) => ({
+      'الكود': i.code, 'الباركود': i.barcode || '', 'الصنف': i.name, 'التصنيف': i.categories?.name || '', 'الوحدة': i.units?.name || '',
+      'الرصيد': num(stock[i.id]), 'حد الطلب': num(i.min_qty), 'الحالة': i.is_active ? 'نشط' : 'موقوف',
+    }))
+    const wb = XLSX.utils.book_new()
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'المخزون')
+    XLSX.writeFile(wb, `المخزون-${new Date().toISOString().slice(0, 10)}.xlsx`)
+  }
+
+  if (loading) return <Loading />
+
+  return (
+    <div>
+      <PageHeader title="المخزون" subtitle={`${filtered.length} صنف`} actions={
+        <>
+          {can('inventory', 'export') && <button className="btn-primary" onClick={() => printArea()}><Printer size={18} /> طباعة</button>}
+          {can('inventory', 'export') && <button className="btn bg-brand-600 text-white hover:bg-brand-700" onClick={exportExcel}><Download size={18} /> Excel</button>}
+          {can('inventory', 'add') && <button className="btn-primary" onClick={openNew}><Plus size={18} /> صنف جديد</button>}
+        </>
+      } />
+
+      <Card className="mb-4 no-print">
+        <div className="flex flex-wrap gap-2 items-center">
+          <SearchBox value={q} onChange={setQ} />
+          <Select className="min-w-[160px]" value={cat} onChange={setCat} label="التصنيف"
+            options={[{ value: '', label: 'كل التصنيفات' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
+          <Select className="min-w-[160px]" value={stockFilter} onChange={(v) => setStockFilter(v as typeof stockFilter)} label="الرصيد"
+            options={[
+              { value: 'all', label: 'كل الأصناف' },
+              { value: 'in', label: 'فيها رصيد' },
+              { value: 'out', label: 'بدون رصيد' },
+              { value: 'below', label: 'تحت حد الطلب' },
+            ]} />
+        </div>
+      </Card>
+
+      {filtered.length === 0 ? <Card><EmptyState text="لا توجد أصناف مطابقة" sub="جرّب تغيير البحث أو الفلتر" /></Card> : (
+        <>
+          <Card className="hidden xl:block print-area">
+            <table className="tbl">
+                <thead>
+                  <tr><th>الكود</th><th>الباركود</th><th>الصنف</th><th>التصنيف</th><th>الوحدة</th><th>الرصيد</th><th>حد الطلب</th><th>الحالة</th><th className="no-print"></th></tr>
+                </thead>
+                <tbody>
+                  {filtered.map((i) => {
+                    const qty = num(stock[i.id])
+                    const low = qty <= num(i.min_qty)
+                    return (
+                      <tr key={i.id}>
+                        <td className="font-mono text-xs">{i.code}</td>
+                        <td className="font-mono text-[11px] text-brand-700/60 whitespace-nowrap">{i.barcode || '—'}</td>
+                        <td className="font-semibold max-w-[220px] truncate">{i.name}</td>
+                        <td className="text-xs text-brand-700/60">{i.categories?.name || '—'}</td>
+                        <td className="text-xs">{i.units?.name || '—'}</td>
+                        <td>
+                          <span className={cx('font-bold', qty <= 0 ? 'text-red-600' : low ? 'text-amber-600' : 'text-brand-800 dark:text-cream-100')}>
+                            {fmtQty(qty)}
+                          </span>
+                          {low && qty > 0 && <AlertTriangle size={14} className="inline mr-1 text-amber-500" />}
+                        </td>
+                        <td className="text-xs text-brand-700/60">{fmtQty(i.min_qty)}</td>
+                        <td><span className={cx('chip', i.is_active ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700')}>{i.is_active ? 'نشط' : 'موقوف'}</span></td>
+                        <td className="no-print">
+                          {can('inventory', 'edit') && (
+                            <button className="btn-ghost !min-h-[36px] !px-2.5" onClick={() => openEdit(i)} aria-label="تعديل"><Pencil size={15} /></button>
+                          )}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+            </table>
+          </Card>
+
+          <div className="xl:hidden space-y-2">
+            {filtered.map((i) => {
+              const qty = num(stock[i.id])
+              const low = qty <= num(i.min_qty)
+              return (
+                <div key={i.id} className="card !p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-sm truncate">{i.name}</p>
+                      <p className="text-[11px] text-brand-700/50 mt-0.5">{i.code}{i.barcode ? ' · ' + i.barcode : ''} · {i.categories?.name || 'بدون تصنيف'}</p>
+                    </div>
+                    <div className="text-left shrink-0">
+                      <p className={cx('text-xl font-bold', qty <= 0 ? 'text-red-600' : low ? 'text-amber-600' : 'text-brand-800 dark:text-cream-100')}>{fmtQty(qty)}</p>
+                      <p className="text-[10px] text-brand-700/50">{i.units?.name || ''}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between mt-3">
+                    <span className="text-[11px] text-brand-700/50">حد الطلب: {fmtQty(i.min_qty)}</span>
+                    {can('inventory', 'edit') && (
+                      <button className="btn-ghost !min-h-[36px] !px-3 text-xs" onClick={() => openEdit(i)}><Pencil size={14} /> تعديل</button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </>
+      )}
+
+      <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'تعديل صنف' : 'صنف جديد'}>
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="كود الصنف *"><input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="P-1001" /></Field>
+            <Field label="الباركود (اختياري)"><input className="input font-mono" inputMode="numeric" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} placeholder="6221234567890" /></Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="الوحدة">
+              <select className="input" value={form.unit_id} onChange={(e) => setForm({ ...form, unit_id: e.target.value })}>
+                <option value="">—</option>
+                {units.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+              </select>
+            </Field>
+          </div>
+          <Field label="اسم الصنف *"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="التصنيف">
+              <select className="input" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
+                <option value="">—</option>
+                {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field label="حد الطلب"><input type="number" className="input" value={form.min_qty} onChange={(e) => setForm({ ...form, min_qty: e.target.value })} /></Field>
+          </div>
+          <Field label="ملاحظات"><textarea className="input !min-h-[80px] py-3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-5 h-5 accent-[#0F5132]" />
+            الصنف نشط
+          </label>
+          <div className="flex gap-2 justify-end pt-2">
+            <button className="btn-ghost" onClick={() => setOpen(false)}>إلغاء</button>
+            <button className="btn-primary" onClick={save} disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ'}</button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  )
+}
