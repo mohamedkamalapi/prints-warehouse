@@ -150,7 +150,7 @@ export default function StockCount() {
           <button className="btn-ghost !min-h-[40px]" onClick={() => printArea()}><Printer size={18} /> طباعة</button>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
           <label className="block">
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">تاريخ الجرد</span>
             <input type="date" className="input w-full" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -163,10 +163,6 @@ export default function StockCount() {
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
             <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
           </label>
-          <div className="rounded-bento bg-brand text-white px-3 py-2">
-            <p className="text-[11px] opacity-80">الفرق: زيادة {increases} · نقص {decreases}</p>
-            <p className="text-xl font-extrabold num">صافي {fmtQty(net)}</p>
-          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -188,23 +184,34 @@ export default function StockCount() {
           </button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button onClick={() => setDiffTab('all')}
-            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'all' && 'tab-active')}>
-            الفرق <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-extrabold num text-brand-900">{diffs.length}</span>
-            <span className="num text-[13px] font-bold">{fmtQty(net)}</span>
+            className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
+              diffTab === 'all' ? 'border-gold bg-gold-soft shadow-sm' : 'border-cream-300 bg-white hover:bg-cream-50 dark:border-[#24382c] dark:bg-[#132019]')}>
+            <span className="block text-[12px] font-bold text-brand-900/70 dark:text-cream-300/70">الفرق</span>
+            <span className="mt-0.5 flex items-baseline gap-2">
+              <span className="text-[26px] leading-none font-extrabold num text-brand-900 dark:text-cream-100">{diffs.length}</span>
+              <span className="text-[15px] font-bold num text-brand-800/80 dark:text-cream-200/80">{fmtQty(net)}</span>
+            </span>
           </button>
           <button onClick={() => setDiffTab('up')}
-            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'up' ? 'tab-active' : 'text-emerald-700')}>
-            زيادة <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[12px] font-extrabold num text-emerald-800">{increases}</span>
-            <span className="num text-[13px] font-bold">{fmtQty(upQty)}</span>
+            className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
+              diffTab === 'up' ? 'border-emerald-500 bg-emerald-100 shadow-sm' : 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30')}>
+            <span className="block text-[12px] font-bold text-emerald-800/80 dark:text-emerald-300/80">زيادة</span>
+            <span className="mt-0.5 flex items-baseline gap-2">
+              <span className="text-[26px] leading-none font-extrabold num text-emerald-800 dark:text-emerald-300">{increases}</span>
+              <span className="text-[15px] font-bold num text-emerald-700 dark:text-emerald-400">{fmtQty(upQty)}</span>
+            </span>
           </button>
           <button onClick={() => setDiffTab('down')}
-            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'down' ? 'tab-active' : 'text-red-600')}>
-            ناقص <span className="rounded-full bg-red-100 px-2 py-0.5 text-[12px] font-extrabold num text-red-700">{decreases}</span>
-            <span className="num text-[13px] font-bold">{fmtQty(downQty)}</span>
+            className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
+              diffTab === 'down' ? 'border-red-500 bg-red-100 shadow-sm' : 'border-red-200 bg-red-50/60 hover:bg-red-50 dark:border-red-900 dark:bg-red-950/30')}>
+            <span className="block text-[12px] font-bold text-red-700/80 dark:text-red-300/80">ناقص</span>
+            <span className="mt-0.5 flex items-baseline gap-2">
+              <span className="text-[26px] leading-none font-extrabold num text-red-700 dark:text-red-300">{decreases}</span>
+              <span className="text-[15px] font-bold num text-red-600 dark:text-red-400">{fmtQty(downQty)}</span>
+            </span>
           </button>
-          <span className="text-[11px] text-brand-700/50">دوس على تاب تشوف أصنافه</span>
         </div>
       </div>
 
