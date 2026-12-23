@@ -321,16 +321,16 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
 
       {/* ===== الأصناف: هي الوحيدة اللي بتنزل وتطلع ===== */}
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-bento border border-cream-300 dark:border-[#24382c] bg-white dark:bg-[#132019]">
-        <table className="w-full text-sm">
+        <table className="w-full table-fixed text-sm">
           <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22]">
             <tr className="text-right text-[12px] text-brand-800/80 dark:text-cream-200/80">
-              <th className="px-3 py-2 font-bold">الكود</th>
-              <th className="px-3 py-2 font-bold">الباركود</th>
-              <th className="px-3 py-2 font-bold w-[210px] max-w-[210px]">الصنف</th>
-              <th className="px-2 py-2 font-bold w-[104px] text-center">الكمية</th>
-              <th className="px-2 py-2 font-bold text-center">المتاح</th>
-              <th className="px-3 py-2 font-bold">التصنيف</th>
-              <th className="w-8"></th>
+              <th className="px-3 py-2 font-bold w-[9%]">الكود</th>
+              <th className="px-3 py-2 font-bold w-[15%]">الباركود</th>
+              <th className="px-3 py-2 font-bold w-[31%] text-right">الصنف</th>
+              <th className="px-2 py-2 font-bold w-[11%] text-center">الكمية</th>
+              <th className="px-2 py-2 font-bold w-[13%] text-center">المتاح</th>
+              <th className="px-3 py-2 font-bold w-[16%]">التصنيف</th>
+              <th className="w-[5%]"></th>
             </tr>
           </thead>
           <tbody>
@@ -349,7 +349,7 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
                   <td className="px-3 py-1.5 num whitespace-nowrap">
                     <span className="inline-block rounded-md bg-brand-50 dark:bg-[#1b2a22] px-2 py-0.5 text-[12px] font-bold text-brand-700 dark:text-emerald-300">{it.barcode || '—'}</span>
                   </td>
-                  <td className="px-3 py-1.5 font-semibold max-w-[210px] truncate">{it.name}</td>
+                  <td className="px-3 py-1.5 font-semibold truncate text-right">{it.name}</td>
                   <td className="px-2 py-1.5">
                     <input
                       data-qty={it.id}
@@ -365,8 +365,12 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
                     />
                   </td>
                   <td className="px-2 py-1.5 text-center whitespace-nowrap">
-                    <span className={cx('inline-block rounded-xl px-2.5 py-1 text-[15px] font-extrabold num',
-                      avail <= 0 ? 'bg-red-100 text-red-700' : avail <= num(it.min_qty) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>
+                    <span className={cx('inline-block min-w-[92px] rounded-xl border px-3 py-1 text-[16px] font-extrabold num shadow-sm',
+                      avail <= 0
+                        ? 'border-red-300 bg-red-100 text-red-800'
+                        : avail <= num(it.min_qty)
+                          ? 'border-amber-300 bg-amber-100 text-amber-900'
+                          : 'border-emerald-300 bg-emerald-100 text-emerald-900')}>
                       {fmtQty(avail)}
                     </span>
                   </td>

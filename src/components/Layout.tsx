@@ -312,7 +312,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* ===== Content ===== */}
       <main className={cx(
-        'px-4 lg:px-6 pt-4 lg:pt-6 pb-24 lg:pb-12 w-full max-w-none min-h-[calc(100dvh-4rem)] transition-[margin] duration-200 lg:mr-[280px]'
+        'px-4 lg:px-6 pt-4 lg:pt-6 pb-24 lg:pb-12 max-w-none min-w-0 min-h-[calc(100dvh-4rem)] transition-[margin] duration-200 lg:mr-[280px]'
       )}>
         {children}
       </main>
