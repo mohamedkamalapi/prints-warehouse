@@ -231,10 +231,6 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="min-w-0 flex-1 text-center">
             <p className="font-bold text-brand-800 dark:text-cream-100 truncate text-[15px] leading-tight">مخزن المطبوعات</p>
             <div className="flex items-center justify-center gap-1.5 mt-0.5">
-              <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
-                className="shrink-0 w-6 h-6 grid place-items-center rounded-full text-brand-700 hover:bg-cream-200 dark:text-cream-200/85 dark:hover:bg-[#1b2a22] transition">
-                <RefreshCw size={13} className={refreshed ? 'animate-spin' : ''} />
-              </button>
               <p className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">
                 {todayLabel}
               </p>
