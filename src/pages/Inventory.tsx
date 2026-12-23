@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { getXLSX } from '../lib/xlsx'
-import { cached } from '../lib/cache'
+import { cached, clearCache } from '../lib/cache'
 import { Pencil, Plus, Printer, Download, AlertTriangle, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -37,20 +37,25 @@ export default function Inventory() {
   const load = async (pages = 1) => {
     setLoading(true)
     const until = PAGE * pages - 1
-    let iq = supabase.from('items').select('*, categories(name), units(name)', { count: 'exact' }).order('code').range(0, until)
     const term = q.trim().replace(/[%,()]/g, '')
+    let iq = supabase.from('items').select('*, categories(name), units(name)', { count: 'exact' }).order('code').range(0, until)
     if (term) iq = iq.or(`name.ilike.%${term}%,code.ilike.%${term}%,barcode.ilike.%${term}%`)
     if (cat) iq = iq.eq('category_id', cat)
-    // الأصناف صفحة صفحة + أرصدة كل الأصناف (جدول صغير) في نفس الطلب — من غير أي انتظار متسلسل
     const [it, st, ct, un] = await Promise.all([
       iq,
       cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
       cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true)).data),
     ])
-    const rows = (it.data as Item[]) || []
+    // من غير بحث/تصنيف: بناخد من الكاش المحمّل بعد الدخول (فوري)، وإلا بنسأل السيرفر
+    let rows = (it.data as Item[]) || []
+    let count = it.count ?? rows.length
+    if (!term && !cat) {
+      const all = (await cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
+      if (all && all.length) { rows = all.slice(0, until + 1); count = all.length }
+    }
     setItems(rows)
-    setTotal(it.count ?? rows.length)
+    setTotal(count)
     const map: Record<string, number> = {}
     for (const s of (st as unknown as ItemStock[]) || []) map[s.item_id] = num(s.qty)
     setStock(map)
@@ -108,6 +113,7 @@ export default function Inventory() {
     }
     setSaving(false)
     toast(editing ? 'تم تعديل الصنف' : 'تم إضافة الصنف')
+    clearCache()
     setOpen(false)
     load()
   }
@@ -119,6 +125,7 @@ export default function Inventory() {
     setDeleting(false)
     if (error) { toast('تعذر الحذف: ' + error.message, 'err'); return }
     toast('تم حذف الصنف')
+    clearCache()
     setConfirmDel(false); setOpen(false); load()
   }
 

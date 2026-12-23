@@ -14,6 +14,7 @@ import { useSettings } from '../context/SettingsContext'
 import { SCREENS, ROLE_LABEL } from '../lib/permissions'
 import type { Screen } from '../lib/types'
 import { useScrollLock } from '../lib/scrollLock'
+import { clearCache } from '../lib/cache'
 import { cx } from '../lib/utils'
 
 const ICONS: Record<string, ReactNode> = {
@@ -117,6 +118,7 @@ export function Layout({ children }: { children: ReactNode }) {
   // زر التحديث العام: بيبلّغ كل الشاشات تعيد تحميل بياناتها
   const [refreshed, setRefreshed] = useState(false)
   const doRefresh = () => {
+    clearCache()
     window.dispatchEvent(new Event('app:refresh'))
     setRefreshed(true)
     setTimeout(() => setRefreshed(false), 1800)

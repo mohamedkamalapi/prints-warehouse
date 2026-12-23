@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import type { Action, Permission, Profile, Screen } from '../lib/types'
 import { rolePreset } from '../lib/permissions'
+import { prefetchAll } from '../lib/prefetch'
 
 interface AuthValue {
   session: Session | null
@@ -41,6 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(p as Profile)
     const { data: perm } = await supabase.from('user_permissions').select('*').eq('user_id', uid)
     setPerms((perm as Permission[]) || [])
+    // نحمّل بيانات المخزن في الخلفية مرة واحدة، فالتنقّل بعد كده بيبقى فوري
+    prefetchAll().catch(() => null)
   }, [])
 
   useEffect(() => {

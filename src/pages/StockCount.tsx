@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { clearCache } from '../lib/cache'
 import { useNavigate } from 'react-router-dom'
 import { ClipboardCheck, Save, CheckCircle2, Printer, RefreshCw } from 'lucide-react'
 import { supabase } from '../lib/supabase'

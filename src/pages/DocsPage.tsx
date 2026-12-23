@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { cached, clearCache } from '../lib/cache'
 import { getXLSX } from '../lib/xlsx'
 import { useSearchParams } from 'react-router-dom'
 import { Plus, Printer, Download, CheckCircle2, XCircle, Eye, Pencil } from 'lucide-react'
@@ -40,16 +41,29 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
 
   const load = async (pages = 1) => {
     setLoading(true)
-    const { data, error, count } = await supabase.from('documents')
-      .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))', { count: 'exact' })
-      .in('doc_type', docTypes)
-      .gte('doc_date', from).lte('doc_date', to)
-      .order('doc_date', { ascending: false }).order('created_at', { ascending: false })
-      .range(0, PAGE * pages - 1)
-    if (error) toast(error.message, 'err')
-    const rows = (data as unknown as Doc[]) || []
+    // الكاش المحمّل بعد الدخول بيغطي المستندات — بنفلتر منه فورًا، ولو مش موجود بنسأل السيرفر
+    const all = (await cached('docs', 30000, async () => (await supabase.from('documents')
+      .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))')
+      .order('doc_date', { ascending: false }).order('created_at', { ascending: false }).limit(300)).data)) as unknown as Doc[] | null
+    let rows: Doc[]
+    let count: number
+    if (all) {
+      const inRange = all.filter((d) => docTypes.includes(d.doc_type) && d.doc_date >= from && d.doc_date <= to)
+      count = inRange.length
+      rows = inRange.slice(0, PAGE * pages)
+    } else {
+      const { data, error, count: c } = await supabase.from('documents')
+        .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))', { count: 'exact' })
+        .in('doc_type', docTypes)
+        .gte('doc_date', from).lte('doc_date', to)
+        .order('doc_date', { ascending: false }).order('created_at', { ascending: false })
+        .range(0, PAGE * pages - 1)
+      if (error) toast(error.message, 'err')
+      rows = (data as unknown as Doc[]) || []
+      count = c ?? rows.length
+    }
     setDocs(rows)
-    setTotal(count ?? rows.length)
+    setTotal(count)
     setLoading(false)
   }
 
@@ -80,6 +94,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
     const { error } = await supabase.rpc('approve_document', { p_id: d.id })
     if (error) { toast(error.message, 'err'); return }
     toast('تم اعتماد المستند وتحديث الأرصدة')
+    clearCache()
     load()
   }
 
@@ -89,6 +104,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
     if (error) { toast(error.message, 'err'); return }
     toast('تم إلغاء المستند بحركة عكسية')
     setConfirmCancel(null); setCancelReason('')
+    clearCache()
     load()
   }
 
@@ -193,7 +209,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
       )}
 
       <DocumentForm open={formOpen} docType={formType} initial={editing}
-        onClose={() => { setFormOpen(false); setEditing(null) }} onSaved={load} />
+        onClose={() => { setFormOpen(false); setEditing(null) }} onSaved={() => { clearCache(); load() }} />
 
       {/* ===== عرض المستند ===== */}
       <Modal open={!!viewing} onClose={() => setViewing(null)} title={viewing ? `مستند ${viewing.doc_no}` : ''} wide>
