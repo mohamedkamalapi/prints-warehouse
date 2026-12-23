@@ -16,6 +16,7 @@ import type { Screen } from '../lib/types'
 import { useScrollLock } from '../lib/scrollLock'
 import { clearCache } from '../lib/cache'
 import { startRealtime, stopRealtime } from '../lib/realtime'
+import { flushQueue, pendingCount, onQueueChange } from '../lib/offline'
 import { cx } from '../lib/utils'
 
 const ICONS: Record<string, ReactNode> = {
@@ -130,6 +131,32 @@ export function Layout({ children }: { children: ReactNode }) {
     setLastSync(stamp)
     setTimeout(() => setRefreshed(false), 900)
   }
+  // حالة الاتصال والطابور: غير متصل / متزامن — والرفع التلقائي أول ما النت يرجع
+  const [online, setOnline] = useState<boolean>(typeof navigator === 'undefined' ? true : navigator.onLine)
+  const [pending, setPending] = useState<number>(() => pendingCount())
+  const [syncing, setSyncing] = useState(false)
+  const [justSynced, setJustSynced] = useState(false)
+  useEffect(() => {
+    const sync = () => {
+      setOnline(navigator.onLine)
+      setPending(pendingCount())
+      if (navigator.onLine && pendingCount() > 0) {
+        setSyncing(true)
+        flushQueue().then((r) => {
+          setSyncing(false)
+          setPending(pendingCount())
+          if (r.done) { setJustSynced(true); setTimeout(() => setJustSynced(false), 3000) }
+        })
+      }
+    }
+    const off = onQueueChange(sync)
+    sync()
+    return off
+  }, [])
+  const netLabel = !online
+    ? `غير متصل${pending ? ` · ${pending} في الانتظار` : ''}`
+    : syncing ? 'جاري المزامنة…' : justSynced ? 'متزامن ✓' : pending ? `${pending} في الانتظار` : ''
+
   // تحديث لحظي بين الأجهزة + نقطة خضراء لما يوصل جديد من جهاز تاني
   useEffect(() => {
     startRealtime()
@@ -236,6 +263,12 @@ export function Layout({ children }: { children: ReactNode }) {
               </p>
             </div>
           </div>
+          {netLabel && (
+            <span className={cx('shrink-0 rounded-full px-2 py-1 text-[11px] font-bold num',
+              !online ? 'bg-amber-100 text-amber-800' : syncing ? 'bg-cream-200 text-brand-700' : 'bg-emerald-50 text-emerald-700')}>
+              {netLabel}
+            </span>
+          )}
           <span className="hidden sm:inline text-[11px] font-semibold text-brand-700/70 dark:text-cream-200/60 num shrink-0">
             {lastSync ? `آخر تحديث ${lastSync}` : ''}
           </span>

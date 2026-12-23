@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Trash2, Search, Save, CheckCircle2, UserPlus } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { enqueueDoc, isOffline, isNetworkError } from '../lib/offline'
 import { useAuth } from '../context/AuthContext'
 import { Field, Modal, useToast } from './ui'
 import { cx, fmtQty, num, todayISO } from '../lib/utils'
@@ -175,6 +176,21 @@ export default function DocumentForm({ open, docType, initial, onClose, onSaved 
           if (e2) throw e2
         }
       } else {
+        if (isOffline()) {
+          enqueueDoc({
+            type, docDate: date, supplierId: supplierId || null, sectionId: sectionId || null,
+            workOrder: workOrder || null, receiver: receiver || null, originalDoc: originalDoc || null,
+            reason: reason || null, notes: notes || null,
+            createdBy: profile?.id || null, createdByName: profile?.full_name || null,
+            approve,
+            lines: effectiveLines().map((l, idx) => ({
+              item_id: l.item_id, qty: num(l.qty), line_kind: l.line_kind,
+              counted_qty: l.counted_qty ?? null, position: idx,
+            })),
+          })
+          toast('النت قاطع — الحركة اتسجلت على الجهاز وهتترفع أول ما يرجع')
+          onSaved(); onClose(); setBusy(false); return
+        }
         const { data: no, error: e1 } = await supabase.rpc('next_doc_no', { p_type: type })
         if (e1) throw e1
         const { data: doc, error: e2 } = await supabase.from('documents').insert({
@@ -199,6 +215,21 @@ export default function DocumentForm({ open, docType, initial, onClose, onSaved 
       onSaved()
       onClose()
     } catch (e) {
+      if (!initial?.id && isNetworkError(e)) {
+        enqueueDoc({
+          type, docDate: date, supplierId: supplierId || null, sectionId: sectionId || null,
+          workOrder: workOrder || null, receiver: receiver || null, originalDoc: originalDoc || null,
+          reason: reason || null, notes: notes || null,
+          createdBy: profile?.id || null, createdByName: profile?.full_name || null,
+          approve,
+          lines: effectiveLines().map((l, idx) => ({
+            item_id: l.item_id, qty: num(l.qty), line_kind: l.line_kind,
+            counted_qty: l.counted_qty ?? null, position: idx,
+          })),
+        })
+        toast('النت قاطع — الحركة اتسجلت على الجهاز وهتترفع أول ما يرجع')
+        onSaved(); onClose(); setBusy(false); return
+      }
       const msg = e instanceof Error ? e.message : (e as { message?: string })?.message || 'تعذر الحفظ'
       toast(msg, 'err')
     } finally {
