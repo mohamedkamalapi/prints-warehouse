@@ -41,8 +41,9 @@ export default function Inventory() {
     let iq = supabase.from('items').select('*, categories(name), units(name)', { count: 'exact' }).order('code').range(0, until)
     if (term) iq = iq.or(`name.ilike.%${term}%,code.ilike.%${term}%,barcode.ilike.%${term}%`)
     if (cat) iq = iq.eq('category_id', cat)
+    const useCache = !term && !cat
     const [it, st, ct, un] = await Promise.all([
-      iq,
+      useCache ? Promise.resolve({ data: null, count: 0 }) : iq,
       cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
       cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true)).data),
@@ -50,7 +51,7 @@ export default function Inventory() {
     // من غير بحث/تصنيف: بناخد من الكاش المحمّل بعد الدخول (فوري)، وإلا بنسأل السيرفر
     let rows = (it.data as Item[]) || []
     let count = it.count ?? rows.length
-    if (!term && !cat) {
+    if (useCache) {
       const all = (await cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
       if (all && all.length) { rows = all.slice(0, until + 1); count = all.length }
     }

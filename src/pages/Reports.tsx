@@ -51,8 +51,8 @@ export default function Reports() {
         cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
-        supabase.from('stock_movements').select('*, items(code,name)').gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(300),
-        supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').gte('doc_date', from).lte('doc_date', to).limit(300),
+        cached('movs', 30000, async () => (await supabase.from('stock_movements').select('*, items(code,name)').order('created_at', { ascending: false }).limit(300)).data),
+        cached('docs', 30000, async () => (await supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').order('doc_date', { ascending: false }).limit(300)).data),
       ])
       setItems((it as unknown as Item[]) || [])
       const map: Record<string, number> = {}
@@ -60,8 +60,10 @@ export default function Reports() {
       setStock(map)
       setCats((ct as unknown as Category[]) || [])
       setSuppliers((sp as unknown as Supplier[]) || [])
-      setMovs((mv.data as unknown as Movement[]) || [])
-      setDocs((dc.data as unknown as Doc[]) || [])
+      const mvRows = ((mv as unknown as Movement[]) || []).filter((m) => (m.created_at || '').slice(0, 10) >= from && (m.created_at || '').slice(0, 10) <= to)
+      setMovs(mvRows)
+      const dcRows = ((dc as unknown as Doc[]) || []).filter((d) => d.doc_date >= from && d.doc_date <= to)
+      setDocs(dcRows)
       setLoading(false)
     }
     load()
