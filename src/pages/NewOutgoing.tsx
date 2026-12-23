@@ -76,8 +76,11 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
 
   const rows = useMemo(() => {
     if (type === 'in') return items.filter((i) => picked.includes(i.id))
+    /* الأصناف اللي دخلت كمية بتفضل ظاهرة فوق مهما بحثت بعدها — البحث مابيمسحش سطر داخل */
+    const entered = items.filter((i) => num(qty[i.id]) > 0)
+    const enteredIds = new Set(entered.map((i) => i.id))
     const t = q.trim().toLowerCase()
-    return items.filter((i) => {
+    const matched = items.filter((i) => {
       if (cat && i.category_id !== cat) return false
       const q0 = num(stock[i.id])
       if (stockFilter === 'in' && q0 <= 0) return false
@@ -85,7 +88,8 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
       if (!t) return true
       return (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').includes(t)
     })
-  }, [items, stock, q, cat, stockFilter, type, picked])
+    return [...entered, ...matched.filter((i) => !enteredIds.has(i.id))]
+  }, [items, stock, q, cat, stockFilter, type, picked, qty])
 
   const searchHits = useMemo(() => {
     const t = q.trim().toLowerCase()
@@ -93,9 +97,10 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
     return items.filter((i) => (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').includes(t)).slice(0, 40)
   }, [items, q, type])
 
+  /* السطور بتتحسب من كل الأصناف اللي فيها كمية، مش من الجدول المفلتر */
   const lines = useMemo(
-    () => rows.filter((r) => num(qty[r.id]) > 0).map((r) => ({ item: r, qty: num(qty[r.id]) })),
-    [rows, qty],
+    () => items.filter((r) => num(qty[r.id]) > 0).map((r) => ({ item: r, qty: num(qty[r.id]) })),
+    [items, qty],
   )
   const totalQty = lines.reduce((a, l) => a + l.qty, 0)
 
