@@ -160,8 +160,8 @@ export default function StockCount() {
             <input className="input w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
           </label>
           <label className="block">
-            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
-            <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">تعليق على الجرد</span>
+            <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="تعليق يظهر مع مستند التسوية (اختياري)" />
           </label>
         </div>
 

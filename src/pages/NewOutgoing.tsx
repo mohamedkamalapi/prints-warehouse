@@ -267,8 +267,8 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
               : <Select value={sectionId} onChange={setSectionId} options={sectionOptions} placeholder="اختر القسم" />}
           </div>
           <label className="block">
-            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
-            <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات (اختياري)" />
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">تعليق على المستند</span>
+            <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="تعليق يظهر مع المستند (اختياري)" />
           </label>
         </div>
 

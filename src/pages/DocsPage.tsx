@@ -177,7 +177,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                       <td className="font-mono text-xs font-bold">
                         {d.doc_no}
                         {(d as unknown as { notes?: string | null }).notes && (
-                          <span className="block mt-0.5 max-w-[190px] truncate text-[11px] font-normal text-brand-700/60" title={(d as unknown as { notes?: string }).notes || ''}>
+                          <span className="mt-1 inline-block max-w-[190px] truncate rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-900" title={(d as unknown as { notes?: string }).notes || ''}>
                             💬 {(d as unknown as { notes?: string }).notes}
                           </span>
                         )}
@@ -275,6 +275,14 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                 {viewing.receiver && <div><p className="text-brand-700/50">المستلم</p><p className="font-bold text-sm">{viewing.receiver}</p></div>}
                 {viewing.reason && <div><p className="text-brand-700/50">السبب</p><p className="font-bold text-sm">{viewing.reason}</p></div>}
                 {viewing.original_doc_no && <div><p className="text-brand-700/50">الفاتورة الأصلية</p><p className="font-bold text-sm">{viewing.original_doc_no}</p></div>}
+              </div>
+
+              <div className={cx('mb-4 rounded-2xl border p-3',
+                viewing.notes ? 'border-gold bg-gold-soft' : 'border-dashed border-cream-300 dark:border-[#24382c] bg-cream-50 dark:bg-[#132019]')}>
+                <p className="text-[11px] font-bold text-brand-900/70">تعليق على المستند</p>
+                <p className={cx('mt-1 text-sm font-semibold', viewing.notes ? 'text-brand-900' : 'text-brand-700/40')}>
+                  {viewing.notes || 'مفيش تعليق على المستند ده'}
+                </p>
               </div>
 
               <table className="tbl">
