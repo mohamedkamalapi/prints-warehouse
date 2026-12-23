@@ -15,6 +15,7 @@ import { SCREENS, ROLE_LABEL } from '../lib/permissions'
 import type { Screen } from '../lib/types'
 import { useScrollLock } from '../lib/scrollLock'
 import { clearCache } from '../lib/cache'
+import { startRealtime, stopRealtime } from '../lib/realtime'
 import { cx } from '../lib/utils'
 
 const ICONS: Record<string, ReactNode> = {
@@ -115,14 +116,27 @@ export function Layout({ children }: { children: ReactNode }) {
     setPrintMeta({ company, user: profile?.full_name || '', role: profile ? ROLE_LABEL[profile.role] : '' })
   }, [company, profile])
 
-  // زر التحديث العام: بيبلّغ كل الشاشات تعيد تحميل بياناتها
+  // زر التحديث العام: نفس شكل وحركة نظام المخازن (يدور لحد ما يخلص + آخر تحديث)
   const [refreshed, setRefreshed] = useState(false)
+  const [lastSync, setLastSync] = useState<string>(() => localStorage.getItem('prints_last_sync') || '')
+  const [hasNew, setHasNew] = useState(false)
   const doRefresh = () => {
     clearCache()
     window.dispatchEvent(new Event('app:refresh'))
     setRefreshed(true)
-    setTimeout(() => setRefreshed(false), 1800)
+    setHasNew(false)
+    const stamp = new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
+    localStorage.setItem('prints_last_sync', stamp)
+    setLastSync(stamp)
+    setTimeout(() => setRefreshed(false), 900)
   }
+  // تحديث لحظي بين الأجهزة + نقطة خضراء لما يوصل جديد من جهاز تاني
+  useEffect(() => {
+    startRealtime()
+    const onRemote = () => setHasNew(true)
+    window.addEventListener('app:remote-change', onRemote)
+    return () => { window.removeEventListener('app:remote-change', onRemote); stopRealtime() }
+  }, [])
 
   const navLinks = (
     <>
@@ -217,18 +231,25 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="min-w-0 flex-1 text-center">
             <p className="font-bold text-brand-800 dark:text-cream-100 truncate text-[15px] leading-tight">مخزن المطبوعات</p>
             <div className="flex items-center justify-center gap-1.5 mt-0.5">
-              <button onClick={doRefresh} aria-label="تحديث"
-                className={cx('shrink-0 w-7 h-7 rounded-full grid place-items-center border transition',
-                  refreshed
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-700'
-                    : 'bg-white border-cream-300 text-brand-700 hover:bg-cream-100 dark:bg-[#1b2a22] dark:border-[#24382c] dark:text-cream-200')}>
-                {refreshed ? <Check size={14} /> : <RefreshCw size={13} />}
+              <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
+                className="shrink-0 w-6 h-6 grid place-items-center rounded-full text-brand-700 hover:bg-cream-200 dark:text-cream-200/85 dark:hover:bg-[#1b2a22] transition">
+                <RefreshCw size={13} className={refreshed ? 'animate-spin' : ''} />
               </button>
               <p className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">
                 {todayLabel}
               </p>
             </div>
           </div>
+          <span className="hidden sm:inline text-[11px] font-semibold text-brand-700/70 dark:text-cream-200/60 num shrink-0">
+            {lastSync ? `آخر تحديث ${lastSync}` : ''}
+          </span>
+          <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
+            className="relative btn-ghost !min-h-[44px] !px-2.5 shrink-0" >
+            <RefreshCw size={18} className={refreshed ? 'animate-spin' : ''} />
+            {hasNew && !refreshed && (
+              <span className="absolute top-2 end-2 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#132019]" />
+            )}
+          </button>
           <button onClick={toggleDark} className="btn-ghost !min-h-[44px] !px-2.5 shrink-0 hidden sm:inline-flex" aria-label="الوضع الداكن">
             {dark ? <Sun size={17} /> : <Moon size={17} />}
           </button>
