@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { cached } from '../lib/cache'
 import { useNavigate } from 'react-router-dom'
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend,
@@ -46,10 +47,10 @@ export default function Dashboard() {
     const load = async () => {
       setLoading(true)
       const [it, st, ct, sp, mv, dc, ym] = await Promise.all([
-        supabase.from('items').select('*, categories(name), units(name)').order('code'),
-        supabase.from('item_stock').select('*'),
-        supabase.from('categories').select('*').order('sort_order'),
-        supabase.from('suppliers').select('*').order('name'),
+        cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
+        cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
+        cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
+        cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
         supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)')
           .gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(300),
         supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').gte('doc_date', from).lte('doc_date', to).limit(300),
@@ -57,12 +58,12 @@ export default function Dashboard() {
           .gte('created_at', daysAgoISO(365) + 'T00:00:00').limit(2000),
       ])
       if (!alive) return
-      setItems((it.data as Item[]) || [])
+      setItems((it as unknown as Item[]) || [])
       const map: Record<string, number> = {}
-      for (const s of (st.data as ItemStock[]) || []) map[s.item_id] = num(s.qty)
+      for (const s of (st as unknown as ItemStock[]) || []) map[s.item_id] = num(s.qty)
       setStock(map)
-      setCats((ct.data as Category[]) || [])
-      setSuppliers((sp.data as Supplier[]) || [])
+      setCats((ct as unknown as Category[]) || [])
+      setSuppliers((sp as unknown as Supplier[]) || [])
       setMovs((mv.data as unknown as Movement[]) || [])
       setDocs((dc.data as unknown as DocRow[]) || [])
       setYearMovs((ym.data as unknown as Movement[]) || [])
