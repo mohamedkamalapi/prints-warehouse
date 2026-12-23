@@ -172,7 +172,7 @@ export default function NewOutgoing() {
   const catOptions = [{ value: '', label: 'كل التصنيفات' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-8rem)] lg:h-[calc(100dvh-6rem)]">
+    <div className="flex flex-col h-[calc(100dvh-176px)] lg:h-[calc(100dvh-136px)]">
       {/* ===== الشريط الثابت ===== */}
       <div className="shrink-0 space-y-3 pb-3 no-print">
         <div className="flex items-center gap-2">
