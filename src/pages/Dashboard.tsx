@@ -52,7 +52,7 @@ export default function Dashboard() {
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
         cached('movs', 120000, async () => (await supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)').order('created_at', { ascending: false }).limit(300)).data),
-        cached('docs', 120000, async () => (await supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').order('doc_date', { ascending: false }).limit(300)).data),
+        supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').gte('doc_date', from).lte('doc_date', to).limit(300),
         cached('movs_year', 300000, async () => (await supabase.from('stock_movements').select('id,item_id,qty,movement_type,created_at').order('created_at', { ascending: false }).limit(2000)).data),
       ])
       if (!alive) return
@@ -64,8 +64,7 @@ export default function Dashboard() {
       setSuppliers((sp as unknown as Supplier[]) || [])
       const mvRows = ((mv as unknown as Movement[]) || []).filter((m) => (m.created_at || '').slice(0, 10) >= from && (m.created_at || '').slice(0, 10) <= to)
       setMovs(mvRows)
-      const dcRows = ((dc as unknown as DocRow[]) || []).filter((d) => d.doc_date >= from && d.doc_date <= to)
-      setDocs(dcRows)
+      setDocs((dc.data as unknown as DocRow[]) || [])
       setYearMovs(((ym as unknown as Movement[]) || []).filter((m) => (m.created_at || '') >= daysAgoISO(365)))
       setLoading(false)
     }
