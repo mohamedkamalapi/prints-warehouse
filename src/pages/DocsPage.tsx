@@ -177,7 +177,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                       <td className="font-mono text-xs font-bold">
                         {d.doc_no}
                         {(d as unknown as { notes?: string | null }).notes && (
-                          <span className="mt-1 inline-block max-w-[190px] truncate rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-900" title={(d as unknown as { notes?: string }).notes || ''}>
+                          <span className="mt-1 block max-w-[170px] truncate rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-900" title={(d as unknown as { notes?: string }).notes || ''}>
                             💬 {(d as unknown as { notes?: string }).notes}
                           </span>
                         )}
@@ -308,7 +308,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
               {viewing.status === 'cancelled' && (
                 <p className="mt-2 text-xs font-bold text-red-600">ملغي — {viewing.cancel_reason || ''} ({viewing.cancelled_by_name || ''})</p>
               )}
-              {viewing.notes && <p className="mt-2 text-xs text-brand-700/70">ملاحظات: {viewing.notes}</p>}
+
             </div>
           </div>
         )}
