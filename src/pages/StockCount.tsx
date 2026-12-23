@@ -35,6 +35,7 @@ export default function StockCount() {
   const [done, setDone] = useState<Doc | null>(null)
   const [confirmSave, setConfirmSave] = useState(false)
   const [confirmNew, setConfirmNew] = useState(false)
+  const [diffTab, setDiffTab] = useState<'all' | 'up' | 'down'>('all')
 
   const load = async () => {
     setLoading(true)
@@ -74,6 +75,13 @@ export default function StockCount() {
   const increases = diffs.filter((x) => (x.d as number) > 0).length
   const decreases = diffs.filter((x) => (x.d as number) < 0).length
   const net = diffs.reduce((a, x) => a + (x.d as number), 0)
+  const upQty = diffs.filter((x) => (x.d as number) > 0).reduce((a, x) => a + (x.d as number), 0)
+  const downQty = diffs.filter((x) => (x.d as number) < 0).reduce((a, x) => a + (x.d as number), 0)
+  const shown = diffTab === 'up'
+    ? rows.filter((r) => (diffOf(r) ?? 0) > 0)
+    : diffTab === 'down'
+      ? rows.filter((r) => (diffOf(r) ?? 0) < 0)
+      : rows.filter((r) => diffOf(r) !== null && diffOf(r) !== 0)
 
   const newCount = () => {
     setCounts({})
@@ -179,6 +187,25 @@ export default function StockCount() {
             <CheckCircle2 size={18} /> {busy ? 'جاري الحفظ…' : 'تسوية الجرد'}
           </button>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button onClick={() => setDiffTab('all')}
+            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'all' && 'tab-active')}>
+            الفرق <span className="rounded-full bg-gold-soft px-2 py-0.5 text-[12px] font-extrabold num text-brand-900">{diffs.length}</span>
+            <span className="num text-[13px] font-bold">{fmtQty(net)}</span>
+          </button>
+          <button onClick={() => setDiffTab('up')}
+            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'up' ? 'tab-active' : 'text-emerald-700')}>
+            زيادة <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[12px] font-extrabold num text-emerald-800">{increases}</span>
+            <span className="num text-[13px] font-bold">{fmtQty(upQty)}</span>
+          </button>
+          <button onClick={() => setDiffTab('down')}
+            className={cx('tab !min-h-[42px] flex items-center gap-2 !px-4', diffTab === 'down' ? 'tab-active' : 'text-red-600')}>
+            ناقص <span className="rounded-full bg-red-100 px-2 py-0.5 text-[12px] font-extrabold num text-red-700">{decreases}</span>
+            <span className="num text-[13px] font-bold">{fmtQty(downQty)}</span>
+          </button>
+          <span className="text-[11px] text-brand-700/50">دوس على تاب تشوف أصنافه</span>
+        </div>
       </div>
 
       {/* ===== الأصناف: هي الوحيدة اللي بتنزل وتطلع ===== */}
@@ -195,8 +222,8 @@ export default function StockCount() {
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
-            {rows.map((r) => {
+            {shown.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">{diffTab === 'all' ? 'مفيش فروق لسه — أدخل الكميات الفعلية' : 'مفيش أصناف في التاب ده'}</td></tr>}
+            {shown.map((r) => {
               const d = diffOf(r)
               const filled = r.counted !== ''
               return (

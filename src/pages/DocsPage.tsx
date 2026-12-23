@@ -174,7 +174,14 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                 <tbody>
                   {filtered.map((d) => (
                     <tr key={d.id}>
-                      <td className="font-mono text-xs font-bold">{d.doc_no}</td>
+                      <td className="font-mono text-xs font-bold">
+                        {d.doc_no}
+                        {(d as unknown as { notes?: string | null }).notes && (
+                          <span className="block mt-0.5 max-w-[190px] truncate text-[11px] font-normal text-brand-700/60" title={(d as unknown as { notes?: string }).notes || ''}>
+                            💬 {(d as unknown as { notes?: string }).notes}
+                          </span>
+                        )}
+                      </td>
                       <td className="text-xs">{DOC_LABEL[d.doc_type]}</td>
                       <td className="text-xs whitespace-nowrap">{fmtDate(d.doc_date)}</td>
                       <td className="text-xs max-w-[200px] truncate">{d.suppliers?.name || d.production_sections?.name || d.reason || '—'}</td>
@@ -208,6 +215,9 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                     <p className="font-bold text-sm">{d.doc_no}</p>
                     <p className="text-[11px] text-brand-700/50 mt-0.5">{DOC_LABEL[d.doc_type]} · {fmtDate(d.doc_date)}</p>
                     <p className="text-[11px] text-brand-700/60 truncate mt-1">{d.suppliers?.name || d.production_sections?.name || d.reason || '—'}</p>
+                    {(d as unknown as { notes?: string | null }).notes && (
+                      <p className="text-[11px] text-brand-700/70 truncate mt-0.5">💬 {(d as unknown as { notes?: string }).notes}</p>
+                    )}
                   </div>
                   <div className="text-left shrink-0">
                     <span className={cx('chip', STATUS_CLASS[d.status])}>{STATUS_LABEL[d.status]}</span>
