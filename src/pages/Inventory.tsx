@@ -157,7 +157,8 @@ export default function Inventory() {
   if (loading && items.length === 0) return <Loading />
 
   return (
-    <div>
+    <div className="flex flex-col h-[calc(100dvh-176px)] lg:h-[calc(100dvh-136px)]">
+      <div className="shrink-0 space-y-3 pb-3 no-print">
       <PageHeader title="المخزون" subtitle={`${total} صنف`} actions={
         <>
           {can('inventory', 'export') && <button className="btn-primary" onClick={() => printArea()}><Printer size={18} /> طباعة</button>}
@@ -166,7 +167,7 @@ export default function Inventory() {
         </>
       } />
 
-      <Card className="mb-4 no-print">
+      <Card className="!mb-0 no-print">
         <div className="flex flex-wrap gap-2 items-center">
           <SearchBox value={q} onChange={setQ} />
           <Select className="min-w-[160px]" value={cat} onChange={setCat} label="التصنيف"
@@ -180,7 +181,9 @@ export default function Inventory() {
             ]} />
         </div>
       </Card>
+      </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
       {filtered.length === 0 ? <Card><EmptyState text="لا توجد أصناف مطابقة" sub="جرّب تغيير البحث أو الفلتر" /></Card> : (
         <>
           <Card className="hidden xl:block print-area">
@@ -254,6 +257,7 @@ export default function Inventory() {
           )}
         </>
       )}
+      </div>
 
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'تعديل صنف' : 'صنف جديد'}>
         <div className="space-y-3">
