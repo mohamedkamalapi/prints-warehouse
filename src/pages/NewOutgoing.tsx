@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Printer, Download, Save, Search, ArrowRight } from 'lucide-react'
+import { Printer, Download, Save, Search, ArrowRight, Check } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { cached, clearCache } from '../lib/cache'
 import { enqueueDoc, isOffline, isNetworkError } from '../lib/offline'
+import { printDocSheet } from '../lib/printDoc'
 import { getXLSX } from '../lib/xlsx'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { Select } from '../components/Select'
 import { useToast } from '../components/ui'
-import { fmtQty, num, todayISO } from '../lib/utils'
+import { cx, fmtQty, num, todayISO } from '../lib/utils'
 import type { Category, Item, ItemStock, Section } from '../lib/types'
 
 /* صادر جديد — نفس استخدام شاشة الصادر في نظام المخازن:
@@ -95,7 +96,7 @@ export default function NewOutgoing() {
     setQty((p) => ({ ...p, [id]: clean }))
   }
 
-  const save = async () => {
+  const save = async (mode: 'approve' | 'print' = 'approve') => {
     if (!sectionId) { toast('اختر القسم أو خط الإنتاج', 'err'); return }
     if (lines.length === 0) { toast('أدخل كمية لصنف واحد على الأقل', 'err'); return }
     for (const l of lines) {
@@ -141,6 +142,7 @@ export default function NewOutgoing() {
       if (e4) throw e4
       toast(`تم حفظ واعتماد ${no as string}`)
       clearCache()
+      if (mode === 'print') { printDocOf(no as string, 'approved'); return }
       navigate('/outgoing')
     } catch (e) {
       if (isNetworkError(e)) {
@@ -166,7 +168,23 @@ export default function NewOutgoing() {
     XLSX.writeFile(wb, `صادر ${date}.xlsx`)
   }
 
-  const printSheet = () => window.print()
+  const printDocOf = (docNo: string, status: 'draft' | 'approved') => {
+    const draft = {
+      doc_no: docNo,
+      doc_type: 'out',
+      doc_date: date,
+      status,
+      notes: notes || null,
+      production_sections: sections.find((x) => x.id === sectionId) || null,
+      suppliers: null,
+      reason: null,
+      document_lines: lines.map((l, i) => ({
+        qty: l.qty, position: i, counted_qty: null, line_kind: 'normal',
+        items: { code: l.item.code, name: l.item.name, barcode: l.item.barcode, units: l.item.units },
+      })),
+    } as unknown as Parameters<typeof printDocSheet>[0]
+    printDocSheet(draft, { company: settings?.company_name || 'جلاسبي فارما', user: profile?.full_name || '', role: '', logo: settings?.logo_url || null })
+  }
 
   const sectionOptions = sections.map((s) => ({ value: s.id, label: s.name }))
   const catOptions = [{ value: '', label: 'كل التصنيفات' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]
@@ -206,9 +224,11 @@ export default function NewOutgoing() {
             <Select value={stockFilter} onChange={(v) => setStockFilter(v as 'all' | 'in' | 'out')}
               options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'رصيد' }, { value: 'out', label: 'بدون رصيد' }]} />
           </div>
-          <button className="btn-ghost !min-h-[44px]" onClick={printSheet}><Printer size={18} /> طباعة</button>
           <button className="btn-ghost !min-h-[44px]" onClick={exportExcel} disabled={!can('outgoing', 'export')}><Download size={18} /> إكسل</button>
-          <button className="btn-primary !min-h-[44px]" onClick={save} disabled={busy}>
+          <button className="btn-ghost !min-h-[44px]" onClick={() => save('print')} disabled={busy}>
+            <Printer size={18} /> حفظ وطباعة
+          </button>
+          <button className="btn-primary !min-h-[44px]" onClick={() => save('approve')} disabled={busy}>
             <Save size={18} /> {busy ? 'جاري الحفظ…' : 'حفظ واعتماد'}
           </button>
         </div>
@@ -222,36 +242,45 @@ export default function NewOutgoing() {
               <th className="px-3 py-2 font-bold">الكود</th>
               <th className="px-3 py-2 font-bold">الباركود</th>
               <th className="px-3 py-2 font-bold">الصنف</th>
-              <th className="px-3 py-2 font-bold w-[120px]">الكمية</th>
-              <th className="px-3 py-2 font-bold">المتاح</th>
+              <th className="px-2 py-2 font-bold w-[104px] text-center">الكمية</th>
+              <th className="px-2 py-2 font-bold text-center">المتاح</th>
               <th className="px-3 py-2 font-bold">التصنيف</th>
+              <th className="w-8"></th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">جاري التحميل…</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
+            {loading && <tr><td colSpan={7} className="p-6 text-center text-brand-700/60">جاري التحميل…</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
             {rows.map((it) => {
               const avail = num(stock[it.id])
               return (
-                <tr key={it.id} className="border-t border-cream-200 dark:border-[#1e2f26]">
+                <tr key={it.id} className={cx('border-t border-cream-200 dark:border-[#1e2f26]',
+                    num(qty[it.id]) > 0 && avail <= 0 ? 'bg-red-50 dark:bg-red-950/30' : '')}>
                   <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80 whitespace-nowrap">{it.code}</td>
                   <td className="px-3 py-1.5 num text-brand-700/70 dark:text-cream-300/70 whitespace-nowrap">{it.barcode || '—'}</td>
                   <td className="px-3 py-1.5 font-semibold">{it.name}</td>
-                  <td className="px-3 py-1.5">
+                  <td className="px-2 py-1.5">
                     <input
                       data-qty={it.id}
                       type="number"
                       inputMode="numeric"
                       min={0}
-                      className="input w-full text-center num"
+                      className={cx('input w-full text-center num !min-h-[42px] font-bold',
+                        num(qty[it.id]) > 0 && avail <= 0 ? '!border-red-500 !text-red-700' : '')}
                       value={qty[it.id] ?? ''}
                       onChange={(e) => setQtyFor(it.id, e.target.value)}
                       onKeyDown={(e) => onQtyKey(e, it.id)}
                       placeholder="0"
                     />
                   </td>
-                  <td className={`px-3 py-1.5 num whitespace-nowrap ${avail <= 0 ? 'text-red-600 font-bold' : ''}`}>{fmtQty(avail)}</td>
+                  <td className="px-2 py-1.5 text-center whitespace-nowrap">
+                    <span className={cx('inline-block rounded-xl px-2.5 py-1 text-[15px] font-extrabold num',
+                      avail <= 0 ? 'bg-red-100 text-red-700' : avail <= num(it.min_qty) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>
+                      {fmtQty(avail)}
+                    </span>
+                  </td>
                   <td className="px-3 py-1.5 text-brand-700/70 dark:text-cream-300/70">{it.categories?.name || '—'}</td>
+                  <td className="text-center">{num(qty[it.id]) > 0 && avail > 0 && <Check size={16} className="text-emerald-600 inline" />}</td>
                 </tr>
               )
             })}
