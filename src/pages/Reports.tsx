@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import * as XLSX from 'xlsx'
+import { getXLSX } from '../lib/xlsx'
 import { Download, Printer } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -134,7 +134,8 @@ export default function Reports() {
         'الكمية': num(m.qty), 'المستند': m.doc_no || '', 'المستخدم': m.user_name || '',
       }))
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    const XLSX = await getXLSX()
     if (!rows.length) { toast('لا توجد بيانات للتصدير', 'err'); return }
     const wb = XLSX.utils.book_new()
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), TABS.find((t) => t.key === tab)?.label || 'تقرير')

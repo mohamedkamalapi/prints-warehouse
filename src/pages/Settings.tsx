@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import { getXLSX } from '../lib/xlsx'
 import { useNavigate } from 'react-router-dom'
-import * as XLSX from 'xlsx'
 import { Building2, Image as ImageIcon, Palette, ListTree, Hash, UserCircle, Database, Plus, LogOut, Save } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -124,6 +124,7 @@ export default function Settings() {
   }
 
   const backup = async () => {
+    const XLSX = await getXLSX()
     const tables = ['items', 'suppliers', 'documents', 'document_lines', 'stock_movements', 'categories', 'units', 'settings', 'profiles', 'user_permissions', 'audit_log']
     const dump: Record<string, unknown> = { exported_at: new Date().toISOString() }
     for (const t of tables) {

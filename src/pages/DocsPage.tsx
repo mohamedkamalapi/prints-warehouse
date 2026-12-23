@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getXLSX } from '../lib/xlsx'
 import { useSearchParams } from 'react-router-dom'
-import * as XLSX from 'xlsx'
 import { Plus, Printer, Download, CheckCircle2, XCircle, Eye, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -92,7 +92,8 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
     load()
   }
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    const XLSX = await getXLSX()
     const rows = filtered.map((d) => ({
       'رقم المستند': d.doc_no, 'النوع': DOC_LABEL[d.doc_type], 'التاريخ': d.doc_date,
       'الجهة': d.suppliers?.name || d.production_sections?.name || d.reason || '—',

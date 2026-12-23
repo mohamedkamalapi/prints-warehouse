@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import * as XLSX from 'xlsx'
+import { getXLSX } from '../lib/xlsx'
 import { Pencil, Plus, Printer, Download, AlertTriangle, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -121,7 +121,8 @@ export default function Inventory() {
     setConfirmDel(false); setOpen(false); load()
   }
 
-  const exportExcel = () => {
+  const exportExcel = async () => {
+    const XLSX = await getXLSX()
     const rows = filtered.map((i) => ({
       'الكود': i.code, 'الباركود': i.barcode || '', 'الصنف': i.name, 'التصنيف': i.categories?.name || '', 'الوحدة': i.units?.name || '',
       'الرصيد': num(stock[i.id]), 'حد الطلب': num(i.min_qty), 'الحالة': i.is_active ? 'نشط' : 'موقوف',
