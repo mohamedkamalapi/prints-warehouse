@@ -64,7 +64,7 @@ export default function Dashboard() {
       setSuppliers((sp as unknown as Supplier[]) || [])
       const mvRows = ((mv as unknown as Movement[]) || []).filter((m) => (m.created_at || '').slice(0, 10) >= from && (m.created_at || '').slice(0, 10) <= to)
       setMovs(mvRows)
-      const dcRows = ((dc as unknown as { doc_date: string }[]) || []).filter((d) => d.doc_date >= from && d.doc_date <= to)
+      const dcRows = ((dc as unknown as DocRow[]) || []).filter((d) => d.doc_date >= from && d.doc_date <= to)
       setDocs(dcRows)
       setYearMovs(((ym as unknown as Movement[]) || []).filter((m) => (m.created_at || '') >= daysAgoISO(365)))
       setLoading(false)
