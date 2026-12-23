@@ -22,5 +22,35 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // حماية من الصفحة الفاضية: لو التطبيق ما اشتغلش (نسخة قديمة/كاش قديم) ننضّف الكاش والـSW ونعيد التحميل مرة واحدة
+      (function () {
+        var KEY = 'prints_boot_guard_v1'
+        function heal() {
+          var r = document.getElementById('root')
+          if (r && r.childElementCount > 0) { try { sessionStorage.removeItem(KEY) } catch (e) {} return }
+          if (sessionStorage.getItem(KEY) === '2') {
+            document.body.innerHTML = '<div style="font-family:Almarai,sans-serif;direction:rtl;padding:40px 24px;text-align:center;color:#0F5132">' +
+              '<p style="font-size:18px;font-weight:700;margin-bottom:12px">تعذر تحميل التطبيق</p>' +
+              '<p style="font-size:14px;margin-bottom:20px">اقفل الصفحة وافتحها تاني.</p></div>'
+            return
+          }
+          try { sessionStorage.setItem(KEY, sessionStorage.getItem(KEY) === '1' ? '2' : '1') } catch (e) {}
+          try {
+            if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister() }) })
+          } catch (e) {}
+          try {
+            if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k) }) })
+          } catch (e) {}
+          var u = location.pathname + '?fresh=' + Date.now() + location.hash
+          setTimeout(function () { location.replace(u) }, 400)
+        }
+        window.addEventListener('load', function () { setTimeout(heal, 1600) })
+        window.addEventListener('error', function (e) {
+          var t = e && e.target
+          if (t && t.tagName === 'SCRIPT') setTimeout(heal, 200)
+        }, true)
+      })()
+    </script>
   </body>
 </html>

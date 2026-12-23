@@ -24,3 +24,4 @@ dist-ssr
 *.sw?
 deploy-supabase.sh
 .env.production
+.asset_keep
