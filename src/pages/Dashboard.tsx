@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cached } from '../lib/cache'
 import { useNavigate } from 'react-router-dom'
+import { ChevronLeft } from 'lucide-react'
 import {
   ResponsiveContainer, PieChart, Pie, Cell, Tooltip, LineChart, Line, XAxis, YAxis, CartesianGrid, Legend,
 } from 'recharts'
@@ -145,6 +146,14 @@ export default function Dashboard() {
   }, [movs, docs])
 
   const recent = movs.slice(0, 10)
+
+  /* أي حركة في القايمة بتفتح مستندها على طول */
+  const openDoc = (m: { document_id?: string | null; movement_type?: string }) => {
+    if (!m.document_id) return
+    const t = m.movement_type || ''
+    const path = t === 'in' ? '/incoming' : t === 'out' ? '/outgoing' : '/returns'
+    navigate(`${path}?doc=${m.document_id}`)
+  }
   const maxTop = Math.max(1, ...topItems.map((t) => t.qty))
   const totalCat = catDist.reduce((a, c) => a + c.value, 0)
 
@@ -332,17 +341,19 @@ export default function Dashboard() {
           {recent.length === 0 ? <EmptyState text="لا توجد حركات" /> : (
             <div className="overflow-x-auto lg:overflow-visible">
               <table className="tbl">
-                <thead><tr><th>النوع</th><th>الصنف</th><th>الكمية</th><th>المستند</th><th>التاريخ</th></tr></thead>
+                <thead><tr><th>النوع</th><th>الصنف</th><th>الكمية</th><th className="hidden md:table-cell">المستند</th><th>الوقت</th><th className="w-8"></th></tr></thead>
                 <tbody>
                   {recent.map((m) => (
-                    <tr key={m.id}>
+                    <tr key={m.id} className="cursor-pointer hover:bg-cream-100/70 dark:hover:bg-[#1b2a22]"
+                        onClick={() => openDoc(m)} title="افتح المستند">
                       <td className="whitespace-nowrap"><span className="chip bg-cream-100 dark:bg-[#1b2a22]">{DOC_LABEL[m.movement_type]}</span></td>
                       <td className="max-w-[180px] truncate">{m.items?.name || '—'}</td>
                       <td className={cx('font-bold whitespace-nowrap', num(m.qty) >= 0 ? 'text-emerald-700' : 'text-red-600')}>
                         {num(m.qty) > 0 ? '+' : ''}{fmtQty(m.qty)}
                       </td>
-                      <td className="text-xs text-brand-700/60 whitespace-nowrap">{m.doc_no || '—'}</td>
-                      <td className="text-xs text-brand-700/60 whitespace-nowrap">{fmtDateTime(m.created_at)}</td>
+                      <td className="text-xs text-brand-700/60 whitespace-nowrap hidden md:table-cell">{m.doc_no || '—'}</td>
+                      <td className="text-xs text-brand-700/70 whitespace-nowrap num">{fmtDateTime(m.created_at)}</td>
+                      <td className="text-brand-700/40"><ChevronLeft size={15} /></td>
                     </tr>
                   ))}
                 </tbody>

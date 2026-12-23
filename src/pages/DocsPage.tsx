@@ -11,6 +11,7 @@ import { Card, EmptyState, Loading, Modal, PageHeader, SearchBox, useToast } fro
 import DocumentForm, { DOC_TYPE_LABEL } from '../components/DocumentForm'
 import { Select } from '../components/Select'
 import { printArea } from '../lib/print'
+import { printDocSheet } from '../lib/printDoc'
 import { cx, DOC_LABEL, fmtDate, fmtDateTime, fmtQty, num, STATUS_CLASS, STATUS_LABEL, todayISO, daysAgoISO } from '../lib/utils'
 import type { Doc, DocType, Screen } from '../lib/types'
 
@@ -18,7 +19,7 @@ interface Props { docTypes: DocType[]; title: string; subtitle: string; screen: 
 
 export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   const refreshN = useRefreshSignal()
-  const { can } = useAuth()
+  const { can, profile } = useAuth()
   const navigate = useNavigate()
   const { settings } = useSettings()
   const toast = useToast()
@@ -69,6 +70,21 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   }
 
   useEffect(() => { setPagesLoaded(1); load(1) }, [from, to, docTypes.join(','), refreshN])
+
+  // فتح مستند على طول من لينك (زي ما الحركات في لوحة التحكم بتفتح المستند)
+  useEffect(() => {
+    const id = params.get('doc')
+    if (!id) return
+    const found = docs.find((d) => d.id === id)
+    if (found) { setViewing(found); params.delete('doc'); setParams(params, { replace: true }); return }
+    ;(async () => {
+      const { data } = await supabase.from('documents')
+        .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,barcode,units(name)))')
+        .eq('id', id).single()
+      if (data) setViewing(data as unknown as Doc)
+      params.delete('doc'); setParams(params, { replace: true })
+    })()
+  }, [params, docs])
 
   useEffect(() => {
     if (params.get('new') === '1' && can(docTypes[0] === 'in' ? 'incoming' : docTypes[0] === 'out' ? 'outgoing' : 'returns', 'add')) {
@@ -219,7 +235,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
         {viewing && (
           <div>
             <div className="flex flex-wrap gap-2 justify-end mb-4 no-print">
-              <button className="btn-primary" onClick={() => printArea()}><Printer size={18} /> طباعة</button>
+              <button className="btn-primary" onClick={() => printDocSheet(viewing, { company: settings?.company_name || 'جلاسبي فارما', user: profile?.full_name || '', role: '', logo: settings?.logo_url || null })}><Printer size={18} /> طباعة</button>
               {viewing.status === 'draft' && can(screen, 'edit') && (
                 <button className="btn-primary" onClick={() => { approve(viewing); setViewing(null) }}><CheckCircle2 size={18} /> اعتماد</button>
               )}
