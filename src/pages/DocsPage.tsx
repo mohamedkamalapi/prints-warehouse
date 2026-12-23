@@ -166,7 +166,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
         </div>
       </Card>
 
-      {filtered.length === 0 ? <Card><EmptyState text="لا توجد مستندات في الفترة" sub="اضغط «حركة جديدة» للتسجيل" /></Card> : (
+      {filtered.length === 0 ? <Card><EmptyState text="لا توجد مستندات في الفترة" sub={`اضغط «${docTypes.length === 1 && docTypes[0] === 'in' ? 'وارد جديد' : docTypes.length === 1 && docTypes[0] === 'out' ? 'صادر جديد' : 'حركة جديدة'}» للتسجيل`} /></Card> : (
         <>
           <Card className="hidden lg:block">
             <table className="tbl">

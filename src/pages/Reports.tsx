@@ -150,7 +150,8 @@ export default function Reports() {
   const headers = rows.length ? Object.keys(rows[0]) : []
 
   return (
-    <div>
+    <div className="flex flex-col h-[calc(100dvh-176px)] lg:h-[calc(100dvh-136px)]">
+      <div className="shrink-0 space-y-3 pb-3 no-print">
       <PageHeader title="التقارير" subtitle="كل التقارير بالكميات فقط" actions={
         can('reports', 'export') ? (
           <>
@@ -160,7 +161,7 @@ export default function Reports() {
         ) : undefined
       } />
 
-      <div className="flex gap-2 overflow-x-auto pb-2 mb-4 no-print">
+      <div className="flex gap-2 overflow-x-auto pb-1">
         {TABS.map((t) => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={cx('tab', tab === t.key && 'tab-active')}>
@@ -169,7 +170,7 @@ export default function Reports() {
         ))}
       </div>
 
-      <Card className="mb-4 no-print">
+      <Card className="!mb-0 no-print">
         <div className="flex flex-wrap gap-2 items-center">
           {(tab === 'balances' || tab === 'shortage') && (
             <>
@@ -196,7 +197,9 @@ export default function Reports() {
           )}
         </div>
       </Card>
+      </div>
 
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain">
       {tab === 'itemcard' && currentItem && (
         <div className="grid grid-cols-3 gap-2 mb-4">
           <div className="rounded-bento bg-brand text-white p-4">
@@ -222,7 +225,7 @@ export default function Reports() {
         {rows.length === 0 ? <EmptyState text="لا توجد بيانات" sub="غيّر الفترة أو الفلاتر" /> : (
           <div className="overflow-x-auto lg:overflow-visible">
             <table className="tbl min-w-[620px] lg:min-w-0">
-              <thead><tr>{headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
+              <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22]"><tr>{headers.map((h) => <th key={h}>{h}</th>)}</tr></thead>
               <tbody>
                 {rows.slice(0, 500).map((r, idx) => (
                   <tr key={idx}>
@@ -239,6 +242,7 @@ export default function Reports() {
           </div>
         )}
       </Card>
+      </div>
     </div>
   )
 }

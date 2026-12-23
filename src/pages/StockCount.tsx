@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { clearCache } from '../lib/cache'
 import { useNavigate } from 'react-router-dom'
-import { ClipboardCheck, Save, CheckCircle2, Printer, RefreshCw } from 'lucide-react'
+import { ClipboardCheck, Save, CheckCircle2, Printer, RefreshCw, Search, Check, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
 import { useAuth } from '../context/AuthContext'
-import { Card, EmptyState, Field, Loading, Modal, PageHeader, SearchBox, useToast } from '../components/ui'
+import { Modal, useToast } from '../components/ui'
 import { Select } from '../components/Select'
 import { printArea } from '../lib/print'
 import { cx, fmtQty, num, todayISO } from '../lib/utils'
@@ -13,6 +12,8 @@ import type { Category, Doc, Item, ItemStock } from '../lib/types'
 
 interface CountRow { item: Item; system: number; counted: string }
 
+/* جرد المخزون — كل اللي فوق ثابت والأصناف بس هي اللي بتنزل وتطلع،
+   وزرار «تسوية الجرد» ظاهر دايمًا في الشريط الثابت مع عدّاد اللي اتجرد والفرق. */
 export default function StockCount() {
   const refreshN = useRefreshSignal()
   const { can, profile } = useAuth()
@@ -32,6 +33,8 @@ export default function StockCount() {
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<Doc | null>(null)
+  const [confirmSave, setConfirmSave] = useState(false)
+  const [confirmNew, setConfirmNew] = useState(false)
 
   const load = async () => {
     setLoading(true)
@@ -54,7 +57,7 @@ export default function StockCount() {
     const term = q.trim().toLowerCase()
     return items
       .filter((i) => {
-        if (term && !(i.name.toLowerCase().includes(term) || i.code.toLowerCase().includes(term))) return false
+        if (term && !(i.name.toLowerCase().includes(term) || i.code.toLowerCase().includes(term) || (i.barcode || '').includes(term))) return false
         if (cat && i.category_id !== cat) return false
         if (onlyCounted && (counts[i.id] === undefined || counts[i.id] === '')) return false
         const sys = num(stock[i.id])
@@ -70,10 +73,22 @@ export default function StockCount() {
   const countedCount = rows.filter((r) => r.counted !== '').length
   const increases = diffs.filter((x) => (x.d as number) > 0).length
   const decreases = diffs.filter((x) => (x.d as number) < 0).length
+  const net = diffs.reduce((a, x) => a + (x.d as number), 0)
+
+  const newCount = () => {
+    setCounts({})
+    setDate(todayISO())
+    setNotes('')
+    setReason('تسوية جرد')
+    setOnlyCounted(false)
+    setConfirmNew(false)
+    toast('جرد جديد — ابدأ إدخال الكميات الفعلية')
+  }
 
   const save = async (approve: boolean) => {
     if (diffs.length === 0) { toast('لا يوجد فرق — أدخل الكميات الفعلية أولًا', 'err'); return }
     setBusy(true)
+    setConfirmSave(false)
     try {
       const { data: no, error: e1 } = await supabase.rpc('next_doc_no', { p_type: 'adjust' })
       if (e1) throw e1
@@ -110,106 +125,156 @@ export default function StockCount() {
     }
   }
 
-  if (loading) return <Loading />
+  if (loading) return <div className="p-6 text-center text-brand-700/60">جاري تحميل الأصناف…</div>
+
+  const catOptions = [{ value: '', label: 'كل التصنيفات' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]
 
   return (
-    <div>
-      <PageHeader title="جرد المخزون" subtitle="أدخل الكمية الفعلية لكل صنف — الفرق يتحول إلى مستند تسوية" actions={
-        <>
-          <button className="btn-ghost" onClick={load}><RefreshCw size={18} /> تحديث</button>
-          <button className="btn-primary" onClick={() => printArea()}><Printer size={18} /> طباعة</button>
-        </>
-      } />
+    <div className="flex flex-col h-[calc(100dvh-176px)] lg:h-[calc(100dvh-136px)]">
+      {/* ===== الشريط الثابت ===== */}
+      <div className="shrink-0 space-y-3 pb-3 no-print">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-xl font-extrabold text-brand-800 dark:text-cream-100">جرد المخزون</h1>
+          <span className="text-sm text-brand-700/60 dark:text-cream-300/60 num">اتجرد {countedCount} من {rows.length}</span>
+          <div className="flex-1" />
+          <button className="btn-ghost !min-h-[40px]" onClick={() => setConfirmNew(true)}><ClipboardCheck size={18} /> جرد جديد</button>
+          <button className="btn-ghost !min-h-[40px]" onClick={load}><RefreshCw size={18} /> تحديث</button>
+          <button className="btn-ghost !min-h-[40px]" onClick={() => printArea()}><Printer size={18} /> طباعة</button>
+        </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <div className="rounded-bento bg-brand text-white p-4">
-          <p className="text-[11px] opacity-80">أصناف تم جردها</p>
-          <p className="text-2xl font-bold">{countedCount} / {rows.length}</p>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+          <label className="block">
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">تاريخ الجرد</span>
+            <input type="date" className="input w-full" value={date} onChange={(e) => setDate(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">سبب التسوية</span>
+            <input className="input w-full" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <label className="block">
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
+            <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" />
+          </label>
+          <div className="rounded-bento bg-brand text-white px-3 py-2">
+            <p className="text-[11px] opacity-80">الفرق: زيادة {increases} · نقص {decreases}</p>
+            <p className="text-xl font-extrabold num">صافي {fmtQty(net)}</p>
+          </div>
         </div>
-        <div className="card !p-4">
-          <p className="text-[11px] text-brand-700/60">زيادة</p>
-          <p className="text-2xl font-bold text-emerald-700">{increases}</p>
-        </div>
-        <div className="card !p-4">
-          <p className="text-[11px] text-brand-700/60">نقص</p>
-          <p className="text-2xl font-bold text-red-600">{decreases}</p>
-        </div>
-        <div className="rounded-bento bg-gold-soft p-4">
-          <p className="text-[11px] text-brand-900/70">صافي الفرق</p>
-          <p className="text-2xl font-bold text-brand-900">
-            {fmtQty(diffs.reduce((a, x) => a + (x.d as number), 0))}
-          </p>
-        </div>
-      </div>
 
-      <Card className="mb-4 no-print">
-        <div className="grid md:grid-cols-3 gap-3">
-          <Field label="تاريخ الجرد"><input type="date" className="input" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="سبب التسوية"><input className="input" value={reason} onChange={(e) => setReason(e.target.value)} /></Field>
-          <Field label="ملاحظات"><input className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="اختياري" /></Field>
-        </div>
-        <div className="flex flex-wrap gap-2 items-center mt-3">
-          <SearchBox value={q} onChange={setQ} />
-          <Select className="min-w-[160px]" value={cat} onChange={setCat} label="التصنيف"
-            options={[{ value: '', label: 'كل التصنيفات' }, ...cats.map((c) => ({ value: c.id, label: c.name }))]} />
-          <Select className="min-w-[160px]" value={stockFilter} onChange={(v) => setStockFilter(v as typeof stockFilter)} label="الرصيد"
-            options={[
-              { value: 'all', label: 'رصيد وبدون رصيد' },
-              { value: 'in', label: 'رصيد فقط' },
-              { value: 'out', label: 'بدون رصيد فقط' },
-            ]} />
-          <button onClick={() => setOnlyCounted(!onlyCounted)} className={cx('tab', onlyCounted && 'tab-active')}>
-            البنود المجرودة فقط
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[180px]">
+            <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-brand-700/40" />
+            <input className="input pr-11 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الباركود أو الكود" />
+          </div>
+          <div className="w-[170px]"><Select value={cat} onChange={setCat} options={catOptions} /></div>
+          <div className="w-[150px]">
+            <Select value={stockFilter} onChange={(v) => setStockFilter(v as 'all' | 'in' | 'out')}
+              options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'رصيد' }, { value: 'out', label: 'بدون رصيد' }]} />
+          </div>
+          <button onClick={() => setOnlyCounted(!onlyCounted)} className={cx('tab', onlyCounted && 'tab-active')}>المجرود فقط</button>
+          <button className="btn-ghost !min-h-[44px]" disabled={busy || !can('returns', 'add') || diffs.length === 0} onClick={() => save(false)}>
+            <Save size={18} /> حفظ الجرد
+          </button>
+          <button className="btn-primary !min-h-[44px]" disabled={busy || !can('returns', 'add') || diffs.length === 0} onClick={() => setConfirmSave(true)}>
+            <CheckCircle2 size={18} /> {busy ? 'جاري الحفظ…' : 'تسوية الجرد'}
           </button>
         </div>
-      </Card>
+      </div>
 
-      {rows.length === 0 ? <Card><EmptyState text="لا توجد أصناف مطابقة" /></Card> : (
-        <Card className="print-area">
-          <div className="overflow-x-auto lg:overflow-visible">
-            <table className="tbl min-w-[620px] lg:min-w-0">
-              <thead>
-                <tr><th>الكود</th><th>الصنف</th><th>الوحدة</th><th>رصيد النظام</th><th className="w-[140px]">الكمية الفعلية</th><th>الفرق</th></tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const d = diffOf(r)
-                  return (
-                    <tr key={r.item.id} className={d ? (d > 0 ? 'bg-emerald-50/60 dark:bg-emerald-950/20' : 'bg-red-50/60 dark:bg-red-950/20') : ''}>
-                      <td className="font-mono text-xs">{r.item.code}</td>
-                      <td className="text-sm font-semibold max-w-[240px] truncate">{r.item.name}</td>
-                      <td className="text-xs">{r.item.units?.name || '—'}</td>
-                      <td className="text-xs font-bold">{fmtQty(r.system)}</td>
-                      <td>
-                        <input type="number" inputMode="numeric" className="input !min-h-[40px] text-center"
-                          value={r.counted} placeholder="—"
-                          onChange={(e) => setCounts((p) => ({ ...p, [r.item.id]: e.target.value }))} />
-                      </td>
-                      <td className={cx('text-sm font-bold', d === null ? 'text-brand-700/30' : d > 0 ? 'text-emerald-700' : d < 0 ? 'text-red-600' : 'text-brand-700/40')}>
-                        {d === null ? '—' : (d > 0 ? '+' : '') + fmtQty(d)}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+      {/* ===== الأصناف: هي الوحيدة اللي بتنزل وتطلع ===== */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-bento border border-cream-300 dark:border-[#24382c] bg-white dark:bg-[#132019] print-area">
+        <table className="w-full text-sm">
+          <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22]">
+            <tr className="text-right text-[12px] text-brand-800/80 dark:text-cream-200/80">
+              <th className="px-3 py-2 font-bold">الكود</th>
+              <th className="px-3 py-2 font-bold">الصنف</th>
+              <th className="px-3 py-2 font-bold">الوحدة</th>
+              <th className="px-2 py-2 font-bold text-center">رصيد النظام</th>
+              <th className="px-2 py-2 font-bold text-center w-[130px]">الكمية الفعلية</th>
+              <th className="px-2 py-2 font-bold text-center w-[90px]">الفرق</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
+            {rows.map((r) => {
+              const d = diffOf(r)
+              const filled = r.counted !== ''
+              return (
+                <tr key={r.item.id} className={cx('border-t border-cream-200 dark:border-[#1e2f26]',
+                  d === null ? '' : d > 0 ? 'bg-emerald-50/60 dark:bg-emerald-950/20' : d < 0 ? 'bg-red-50/60 dark:bg-red-950/20' : '')}>
+                  <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80 whitespace-nowrap">{r.item.code}</td>
+                  <td className="px-3 py-1.5 font-semibold">{r.item.name}</td>
+                  <td className="px-3 py-1.5 text-xs text-brand-700/70 dark:text-cream-300/70">{r.item.units?.name || '—'}</td>
+                  <td className="px-2 py-1.5 text-center">
+                    <span className={cx('inline-block rounded-full px-2 py-0.5 text-sm font-extrabold num',
+                      r.system <= 0 ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300')}>
+                      {fmtQty(r.system)}
+                    </span>
+                  </td>
+                  <td className="px-2 py-1">
+                    <div className="flex items-center gap-1">
+                      <input type="number" inputMode="numeric" className="input !min-h-[38px] text-center num"
+                        value={r.counted} placeholder="—"
+                        onChange={(e) => setCounts((p) => ({ ...p, [r.item.id]: e.target.value }))} />
+                      {filled && <Check size={16} className="text-emerald-600 shrink-0" />}
+                    </div>
+                  </td>
+                  <td className={cx('px-2 py-1.5 text-center text-sm font-bold num',
+                    d === null ? 'text-brand-700/30' : d > 0 ? 'text-emerald-700' : d < 0 ? 'text-red-600' : 'text-brand-700/40')}>
+                    {d === null ? '—' : (d > 0 ? '+' : '') + fmtQty(d)}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* تأكيد التسوية قبل ترحيلها */}
+      <Modal open={confirmSave} onClose={() => setConfirmSave(false)} title="تأكيد تسوية الجرد">
+        <div className="space-y-3">
+          <p className="text-sm text-brand-700/80 dark:text-cream-300/80">
+            هيتعمل مستند تسوية جرد ويتعتمد، والأرصدة تتحدث على طول. راجع الأرقام قبل التأكيد.
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-bento bg-cream-100 dark:bg-[#1b2a22] p-3">
+              <p className="text-[11px] text-brand-700/60 dark:text-cream-300/60">أصناف تم جردها</p>
+              <p className="text-lg font-extrabold num">{countedCount} من {rows.length}</p>
+            </div>
+            <div className="rounded-bento bg-cream-100 dark:bg-[#1b2a22] p-3">
+              <p className="text-[11px] text-brand-700/60 dark:text-cream-300/60">أصناف فيها فرق</p>
+              <p className="text-lg font-extrabold num">{diffs.length}</p>
+            </div>
+            <div className="rounded-bento bg-cream-100 dark:bg-[#1b2a22] p-3">
+              <p className="text-[11px] text-brand-700/60 dark:text-cream-300/60">زيادة / نقص</p>
+              <p className="text-lg font-extrabold num"><span className="text-emerald-700">{increases}</span> / <span className="text-red-600">{decreases}</span></p>
+            </div>
+            <div className="rounded-bento bg-gold-soft p-3">
+              <p className="text-[11px] text-brand-900/70">صافي الفرق</p>
+              <p className="text-lg font-extrabold num text-brand-900">{fmtQty(net)}</p>
+            </div>
           </div>
-        </Card>
-      )}
-
-      <div className="mt-4 no-print">
-        <div className="card !p-3 flex flex-wrap items-center justify-between gap-2">
-          <p className="text-sm font-bold">عدد الفروق: {diffs.length} — صافي {fmtQty(diffs.reduce((a, x) => a + (x.d as number), 0))}</p>
-          <div className="flex gap-2">
-            <button className="btn-ghost" disabled={busy || !can('returns', 'add')} onClick={() => save(false)}>
-              <Save size={18} /> حفظ مسودة
-            </button>
-            <button className="btn-primary" disabled={busy || !can('returns', 'add')} onClick={() => save(true)}>
-              <CheckCircle2 size={18} /> حفظ واعتماد
-            </button>
+          <div className="flex justify-end gap-2 pt-1">
+            <button className="btn-ghost" onClick={() => setConfirmSave(false)}><X size={18} /> رجوع</button>
+            <button className="btn-primary" disabled={busy} onClick={() => save(true)}><CheckCircle2 size={18} /> تأكيد التسوية</button>
           </div>
         </div>
-      </div>
+      </Modal>
+
+      {/* تأكيد بدء جرد جديد */}
+      <Modal open={confirmNew} onClose={() => setConfirmNew(false)} title="جرد جديد">
+        <div className="space-y-3">
+          <p className="text-sm text-brand-700/80 dark:text-cream-300/80">
+            {countedCount > 0
+              ? `في ${countedCount} صنف داخل بأرقام مش متسجلة. لو بدأت جرد جديد هتتمسح. تحب تكمل؟`
+              : 'هيبدأ جرد جديد بتاريخ النهارده والأرقام اللي دخلتها تتمسح.'}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button className="btn-ghost" onClick={() => setConfirmNew(false)}><X size={18} /> رجوع</button>
+            <button className="btn-primary" onClick={newCount}><ClipboardCheck size={18} /> ابدأ جرد جديد</button>
+          </div>
+        </div>
+      </Modal>
 
       <Modal open={!!done} onClose={() => setDone(null)} title="تم حفظ الجرد" wide>
         {done && (
