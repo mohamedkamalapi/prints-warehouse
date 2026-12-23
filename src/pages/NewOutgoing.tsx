@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Printer, Download, Save, Search, ArrowRight, Check } from 'lucide-react'
+import { Printer, Download, Save, Search, ArrowRight, Check, Plus, X } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { cached, clearCache } from '../lib/cache'
 import { enqueueDoc, isOffline, isNetworkError } from '../lib/offline'
@@ -9,9 +9,9 @@ import { getXLSX } from '../lib/xlsx'
 import { useAuth } from '../context/AuthContext'
 import { useSettings } from '../context/SettingsContext'
 import { Select } from '../components/Select'
-import { useToast } from '../components/ui'
+import { Modal, useToast } from '../components/ui'
 import { cx, fmtQty, num, todayISO } from '../lib/utils'
-import type { Category, Item, ItemStock, Section, Supplier } from '../lib/types'
+import type { Category, Item, ItemStock, Section, Supplier, Unit } from '../lib/types'
 
 /* صادر جديد — نفس استخدام شاشة الصادر في نظام المخازن:
    كل الأصناف تحت بعض، الفلاتر والبحث فوق، اللي فوق ثابت والأصناف بس هي اللي بتنزل وتطلع،
@@ -38,18 +38,25 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
   const [sectionId, setSectionId] = useState('')
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
+  /* الوارد: الأصناف مش ظاهرة — بتدوّر بالكود أو الاسم والصنف ييجي وتدوس عليه */
+  const [picked, setPicked] = useState<string[]>([])
+  const [units, setUnits] = useState<Unit[]>([])
+  const [newOpen, setNewOpen] = useState(false)
+  const [savingItem, setSavingItem] = useState(false)
+  const [ni, setNi] = useState({ code: '', name: '', barcode: '', category_id: '', unit_id: '', min_qty: '0' })
 
   const listRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
     ;(async () => {
-      const [it, st, ct, sc, sp] = await Promise.all([
+      const [it, st, ct, sc, sp, un] = await Promise.all([
         cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
         cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
         cached('sections', 300000, async () => (await supabase.from('production_sections').select('*').eq('is_active', true).order('name')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').eq('is_active', true).order('name')).data),
+        cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('sort_order')).data),
       ])
       if (!alive) return
       setItems(((it as Item[]) || []).filter((i) => i.is_active !== false))
@@ -60,6 +67,7 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
       setSections((sc as Section[]) || [])
       if ((sc as Section[])?.length) setSectionId((sc as Section[])[0].id)
       setSuppliers((sp as Supplier[]) || [])
+      setUnits((un as unknown as Unit[]) || [])
       if ((sp as Supplier[])?.length) setSupplierId((sp as Supplier[])[0].id)
       setLoading(false)
     })()
@@ -67,6 +75,7 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
   }, [])
 
   const rows = useMemo(() => {
+    if (type === 'in') return items.filter((i) => picked.includes(i.id))
     const t = q.trim().toLowerCase()
     return items.filter((i) => {
       if (cat && i.category_id !== cat) return false
@@ -76,7 +85,13 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
       if (!t) return true
       return (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').includes(t)
     })
-  }, [items, stock, q, cat, stockFilter])
+  }, [items, stock, q, cat, stockFilter, type, picked])
+
+  const searchHits = useMemo(() => {
+    const t = q.trim().toLowerCase()
+    if (!t || type !== 'in') return []
+    return items.filter((i) => (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').includes(t)).slice(0, 40)
+  }, [items, q, type])
 
   const lines = useMemo(
     () => rows.filter((r) => num(qty[r.id]) > 0).map((r) => ({ item: r, qty: num(qty[r.id]) })),
@@ -101,12 +116,41 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
     setQty((p) => ({ ...p, [id]: clean }))
   }
 
+  const nextItemCode = () => {
+    const max = items.reduce((a, i) => {
+      const m = /^P-(\d+)$/.exec(i.code || '')
+      return m ? Math.max(a, Number(m[1])) : a
+    }, 1000)
+    return `P-${max + 1}`
+  }
+
+  const createItem = async () => {
+    if (!ni.name.trim()) { toast('اسم الصنف مطلوب', 'err'); return }
+    setSavingItem(true)
+    const { data, error } = await supabase.from('items').insert({
+      code: ni.code.trim() || nextItemCode(), name: ni.name.trim(), barcode: ni.barcode.trim() || null,
+      category_id: ni.category_id || null, unit_id: ni.unit_id || null,
+      min_qty: num(ni.min_qty), notes: null, is_active: true,
+    }).select('*, categories(name), units(name)').single()
+    setSavingItem(false)
+    if (error) { toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل' : 'تعذر حفظ الصنف: ' + error.message, 'err'); return }
+    const created = data as unknown as Item
+    setItems((p) => [...p, created])
+    setPicked((p) => [...p, created.id])
+    setNewOpen(false)
+    setQ('')
+    clearCache()
+    toast(`اتضاف الصنف ${created.name} واتحط في الحركة`)
+  }
+
   const save = async (mode: 'approve' | 'print' = 'approve') => {
     if (type === 'in' && !supplierId) { toast('اختر المورد', 'err'); return }
     if (type === 'out' && !sectionId) { toast('اختر القسم أو خط الإنتاج', 'err'); return }
     if (lines.length === 0) { toast('أدخل كمية لصنف واحد على الأقل', 'err'); return }
-    for (const l of lines) {
-      if (l.qty > num(stock[l.item.id])) { toast(`الرصيد غير كافٍ للصنف ${l.item.name}`, 'err'); return }
+    if (type === 'out') {
+      for (const l of lines) {
+        if (l.qty > num(stock[l.item.id])) { toast(`الرصيد غير كافٍ للصنف ${l.item.name}`, 'err'); return }
+      }
     }
     setBusy(true)
     const payload = {
@@ -226,13 +270,18 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative flex-1 min-w-[180px]">
             <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-brand-700/40" />
-            <input className="input pr-11 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الباركود أو الكود" />
+            <input className="input pr-11 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder={type === 'in' ? 'ابحث بالكود أو الاسم أو الباركود ودوس على الصنف' : 'ابحث بالاسم أو الباركود أو الكود'} />
           </div>
           <div className="w-[170px]"><Select value={cat} onChange={setCat} options={catOptions} /></div>
           <div className="w-[150px]">
             <Select value={stockFilter} onChange={(v) => setStockFilter(v as 'all' | 'in' | 'out')}
               options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'رصيد' }, { value: 'out', label: 'بدون رصيد' }]} />
           </div>
+          {type === 'in' && (
+            <button className="btn-ghost !min-h-[44px]" onClick={() => { setNi({ code: nextItemCode(), name: '', barcode: '', category_id: cats[0]?.id || '', unit_id: units[0]?.id || '', min_qty: '0' }); setNewOpen(true) }}>
+              <Plus size={18} /> صنف جديد
+            </button>
+          )}
           <button className="btn-ghost !min-h-[44px]" onClick={exportExcel} disabled={!can(type === 'in' ? 'incoming' : 'outgoing', 'export')}><Download size={18} /> إكسل</button>
           <button className="btn-ghost !min-h-[44px]" onClick={() => save('print')} disabled={busy}>
             <Printer size={18} /> حفظ وطباعة
@@ -242,6 +291,28 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
           </button>
         </div>
       </div>
+
+      {/* ===== نتائج البحث في الوارد: دوس على الصنف يضاف ===== */}
+      {type === 'in' && q.trim() !== '' && (
+        <div className="shrink-0 mb-2 max-h-[38vh] overflow-y-auto rounded-bento border border-cream-300 dark:border-[#24382c] bg-white dark:bg-[#132019] no-print">
+          <div className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22] px-3 py-1.5 text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">نتائج البحث — دوس على الصنف يضاف للحركة</div>
+          {searchHits.length === 0 && <p className="p-4 text-center text-sm text-brand-700/60">مفيش صنف بالكود أو الاسم ده — اضغط «صنف جديد»</p>}
+          {searchHits.map((it) => {
+            const already = picked.includes(it.id)
+            const avail = num(stock[it.id])
+            return (
+              <button key={it.id} onClick={() => { if (!already) setPicked((p) => [...p, it.id]); setQ('') }}
+                className="w-full flex items-center gap-2 px-3 py-2 border-t border-cream-200 dark:border-[#1e2f26] text-right hover:bg-cream-50 dark:hover:bg-[#1b2a22]">
+                <span className="num text-xs text-brand-700/70 dark:text-cream-300/70 w-[70px]">{it.code}</span>
+                <span className="flex-1 font-semibold text-sm">{it.name}</span>
+                <span className="text-xs text-brand-700/60 dark:text-cream-300/60">{it.units?.name || ''}</span>
+                <span className={cx('rounded-full px-2 py-0.5 text-xs font-bold num', avail <= 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-50 text-emerald-700')}>{fmtQty(avail)}</span>
+                {already ? <Check size={16} className="text-emerald-600" /> : <Plus size={16} className="text-brand-700/50" />}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       {/* ===== الأصناف: هي الوحيدة اللي بتنزل وتطلع ===== */}
       <div ref={listRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain rounded-bento border border-cream-300 dark:border-[#24382c] bg-white dark:bg-[#132019]">
@@ -259,7 +330,11 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
           </thead>
           <tbody>
             {loading && <tr><td colSpan={7} className="p-6 text-center text-brand-700/60">جاري التحميل…</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
+            {!loading && rows.length === 0 && (
+              <tr><td colSpan={7} className="p-8 text-center text-brand-700/60">
+                {type === 'in' ? 'ابحث بالكود أو الاسم فوق، ودوس على الصنف ييجي هنا — أو اضغط «صنف جديد» لو مش موجود' : 'لا توجد أصناف مطابقة'}
+              </td></tr>
+            )}
             {rows.map((it) => {
               const avail = num(stock[it.id])
               return (
@@ -296,6 +371,29 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
           </tbody>
         </table>
       </div>
+
+      <Modal open={newOpen} onClose={() => setNewOpen(false)} title="صنف جديد">
+        <div className="space-y-2">
+          <label className="block"><span className="text-[11px] font-bold text-brand-700/70">كود الصنف (النظام بيولّده)</span>
+            <input className="input w-full num" value={ni.code} onChange={(e) => setNi({ ...ni, code: e.target.value })} /></label>
+          <label className="block"><span className="text-[11px] font-bold text-brand-700/70">اسم الصنف *</span>
+            <input className="input w-full" value={ni.name} onChange={(e) => setNi({ ...ni, name: e.target.value })} /></label>
+          <label className="block"><span className="text-[11px] font-bold text-brand-700/70">الباركود (اختياري)</span>
+            <input className="input w-full num" value={ni.barcode} onChange={(e) => setNi({ ...ni, barcode: e.target.value })} placeholder="الرقم المطبوع على العلبة — مش كود الصنف" /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <div><span className="text-[11px] font-bold text-brand-700/70">التصنيف</span>
+              <Select value={ni.category_id} onChange={(v) => setNi({ ...ni, category_id: v })} options={cats.map((c) => ({ value: c.id, label: c.name }))} /></div>
+            <div><span className="text-[11px] font-bold text-brand-700/70">الوحدة</span>
+              <Select value={ni.unit_id} onChange={(v) => setNi({ ...ni, unit_id: v })} options={units.map((u) => ({ value: u.id, label: u.name }))} /></div>
+          </div>
+          <label className="block"><span className="text-[11px] font-bold text-brand-700/70">حد الطلب</span>
+            <input className="input w-full num" value={ni.min_qty} onChange={(e) => setNi({ ...ni, min_qty: e.target.value })} /></label>
+          <div className="flex justify-end gap-2 pt-1">
+            <button className="btn-ghost" onClick={() => setNewOpen(false)}><X size={18} /> إلغاء</button>
+            <button className="btn-primary" disabled={savingItem} onClick={createItem}><Save size={18} /> {savingItem ? 'جاري الحفظ…' : 'حفظ الصنف'}</button>
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }
