@@ -167,8 +167,8 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                       <td>
                         <div className="flex gap-1 justify-end">
                           <button className="btn-ghost !min-h-[36px] !px-2.5" onClick={() => setViewing(d)} aria-label="عرض"><Eye size={15} /></button>
-                          {d.status === 'draft' && can(screen, 'edit') && (
-                            <button className="btn-ghost !min-h-[36px] !px-2.5" onClick={() => { setEditing(d); setFormType(d.doc_type); setFormOpen(true) }} aria-label="تعديل"><Pencil size={15} /></button>
+                          {d.status !== 'cancelled' && can(screen, 'edit') && (
+                            <button className="btn-ghost !min-h-[36px] !px-2.5" onClick={() => { setEditing(d); setFormType(d.doc_type); setFormOpen(true) }} aria-label="تعديل على الفاتورة" title="تعديل على الفاتورة"><Pencil size={15} /></button>
                           )}
                           {d.status === 'draft' && can(screen, 'edit') && (
                             <button className="btn-ghost !min-h-[36px] !px-2.5 text-emerald-700" onClick={() => approve(d)} aria-label="اعتماد"><CheckCircle2 size={15} /></button>
