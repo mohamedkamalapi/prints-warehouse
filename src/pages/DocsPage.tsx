@@ -40,7 +40,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   const PAGE = 30
 
   const load = async (pages = 1) => {
-    setLoading(true)
+    if (docs.length === 0) setLoading(true)
     // الكاش المحمّل بعد الدخول بيغطي المستندات — بنفلتر منه فورًا، ولو مش موجود بنسأل السيرفر
     const all = (await cached('docs', 120000, async () => (await supabase.from('documents')
       .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))')
@@ -122,7 +122,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
 
   const openNew = () => { setEditing(null); setFormType(docTypes[0]); setFormOpen(true) }
 
-  if (loading) return <Loading />
+  if (loading && docs.length === 0) return <Loading />
 
   return (
     <div>

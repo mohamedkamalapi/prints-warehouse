@@ -35,7 +35,8 @@ export default function Inventory() {
   const PAGE = 40
 
   const load = async (pages = 1) => {
-    setLoading(true)
+    // ما نطفّيش الشاشة على كل حرف: التحميل الكامل لأول مرة بس
+    if (items.length === 0) setLoading(true)
     const until = PAGE * pages - 1
     const term = q.trim().replace(/[%,()]/g, '')
     let iq = supabase.from('items').select('*, categories(name), units(name)', { count: 'exact' }).order('code').range(0, until)
@@ -46,14 +47,22 @@ export default function Inventory() {
       useCache ? Promise.resolve({ data: null, count: 0 }) : iq,
       cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
-      cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true)).data),
+      cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('sort_order')).data),
     ])
     // من غير بحث/تصنيف: بناخد من الكاش المحمّل بعد الدخول (فوري)، وإلا بنسأل السيرفر
     let rows = (it.data as Item[]) || []
     let count = it.count ?? rows.length
-    if (useCache) {
-      const all = (await cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
-      if (all && all.length) { rows = all.slice(0, until + 1); count = all.length }
+    const all = (await cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
+    if (all && all.length) {
+      // البحث والفلترة على الجهاز — من غير أي طلب للسيرفر مع كل حرف
+      let list = all
+      if (term) {
+        const t = term.toLowerCase()
+        list = list.filter((i) => (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').toLowerCase().includes(t))
+      }
+      if (cat) list = list.filter((i) => i.category_id === cat)
+      rows = list.slice(0, until + 1)
+      count = list.length
     }
     setItems(rows)
     setTotal(count)
@@ -145,7 +154,7 @@ export default function Inventory() {
     XLSX.writeFile(wb, `المخزون-${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
-  if (loading) return <Loading />
+  if (loading && items.length === 0) return <Loading />
 
   return (
     <div>

@@ -200,7 +200,8 @@ export function Layout({ children }: { children: ReactNode }) {
         className={cx(
           'fixed top-0 bottom-0 right-0 w-[280px] flex flex-col bg-white dark:bg-[#132019] shadow-2xl z-50 no-print',
           'transition-transform duration-200 ease-out will-change-transform',
-          navOpen ? 'translate-x-0' : 'translate-x-full'
+          navOpen ? 'translate-x-0' : 'translate-x-full',
+          'lg:translate-x-0'
         )}
         aria-hidden={!navOpen}
       >
@@ -248,11 +249,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* ===== Top bar (all sizes) ===== */}
       <header className={cx(
-        'sticky top-0 z-30 bg-cream-50/95 dark:bg-[#0d1512]/95 backdrop-blur border-b border-cream-300 dark:border-[#1e2f26] no-print transition-[margin] duration-200',
-        navOpen ? 'lg:mr-[280px]' : 'lg:mr-0'
+        'sticky top-0 z-30 bg-cream-50/95 dark:bg-[#0d1512]/95 backdrop-blur border-b border-cream-300 dark:border-[#1e2f26] no-print transition-[margin] duration-200 lg:mr-[280px]'
       )}>
         <div className="flex items-center gap-2 px-3 h-16">
-          <button onClick={() => setNav(!navOpen)} className="btn-ghost !min-h-[44px] !px-3 shrink-0" aria-label="القائمة">
+          <button onClick={() => setNav(!navOpen)} className="btn-ghost !min-h-[44px] !px-3 shrink-0 lg:hidden" aria-label="القائمة">
             <Menu size={20} />
           </button>
           <div className="min-w-0 flex-1 text-center">
@@ -304,8 +304,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
       {/* ===== Content ===== */}
       <main className={cx(
-        'px-4 lg:px-6 pt-4 lg:pt-6 pb-24 lg:pb-12 max-w-[1400px] min-h-[calc(100dvh-4rem)] transition-[margin] duration-200',
-        navOpen ? 'lg:mr-[280px]' : 'lg:mr-0'
+        'px-4 lg:px-6 pt-4 lg:pt-6 pb-24 lg:pb-12 max-w-[1400px] min-h-[calc(100dvh-4rem)] transition-[margin] duration-200 lg:mr-[280px]'
       )}>
         {children}
       </main>
