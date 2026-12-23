@@ -33,21 +33,27 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   const [viewing, setViewing] = useState<Doc | null>(null)
   const [confirmCancel, setConfirmCancel] = useState<Doc | null>(null)
   const [cancelReason, setCancelReason] = useState('')
+  const [pagesLoaded, setPagesLoaded] = useState(1)
+  const [total, setTotal] = useState(0)
 
-  const load = async () => {
+  const PAGE = 30
+
+  const load = async (pages = 1) => {
     setLoading(true)
-    const { data, error } = await supabase.from('documents')
-      .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))')
+    const { data, error, count } = await supabase.from('documents')
+      .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))', { count: 'exact' })
       .in('doc_type', docTypes)
       .gte('doc_date', from).lte('doc_date', to)
       .order('doc_date', { ascending: false }).order('created_at', { ascending: false })
-      .limit(400)
+      .range(0, PAGE * pages - 1)
     if (error) toast(error.message, 'err')
-    setDocs((data as unknown as Doc[]) || [])
+    const rows = (data as unknown as Doc[]) || []
+    setDocs(rows)
+    setTotal(count ?? rows.length)
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [from, to, docTypes.join(','), refreshN])
+  useEffect(() => { setPagesLoaded(1); load(1) }, [from, to, docTypes.join(','), refreshN])
 
   useEffect(() => {
     if (params.get('new') === '1' && can(docTypes[0] === 'in' ? 'incoming' : docTypes[0] === 'out' ? 'outgoing' : 'returns', 'add')) {
@@ -103,7 +109,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
 
   return (
     <div>
-      <PageHeader title={title} subtitle={subtitle} actions={
+      <PageHeader title={title} subtitle={`${subtitle} · ${total}`} actions={
         <>
           {can(screen, 'export') && <button className="btn bg-brand-600 text-white hover:bg-brand-700" onClick={exportExcel}><Download size={18} /> Excel</button>}
           {can(screen, 'add') && <button className="btn-primary" onClick={openNew}><Plus size={18} /> حركة جديدة</button>}
@@ -175,6 +181,13 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
               </div>
             ))}
           </div>
+          {docs.length < total && (
+            <div className="text-center pt-4 pb-2">
+              <button className="btn-primary" onClick={() => { const n = pagesLoaded + 1; setPagesLoaded(n); load(n) }}>
+                عرض المزيد ({total - docs.length} مستند متبقي)
+              </button>
+            </div>
+          )}
         </>
       )}
 

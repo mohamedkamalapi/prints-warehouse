@@ -51,10 +51,10 @@ export default function Dashboard() {
         supabase.from('categories').select('*').order('sort_order'),
         supabase.from('suppliers').select('*').order('name'),
         supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)')
-          .gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(5000),
-        supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').gte('doc_date', from).lte('doc_date', to).limit(2000),
+          .gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(300),
+        supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').gte('doc_date', from).lte('doc_date', to).limit(300),
         supabase.from('stock_movements').select('id,item_id,qty,movement_type,created_at')
-          .gte('created_at', daysAgoISO(365) + 'T00:00:00').limit(20000),
+          .gte('created_at', daysAgoISO(365) + 'T00:00:00').limit(2000),
       ])
       if (!alive) return
       setItems((it.data as Item[]) || [])

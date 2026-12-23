@@ -28,31 +28,45 @@ export default function Inventory() {
   const [confirmDel, setConfirmDel] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [pagesLoaded, setPagesLoaded] = useState(1)
+  const [total, setTotal] = useState(0)
 
-  const load = async () => {
+  const PAGE = 40
+
+  const load = async (pages = 1) => {
     setLoading(true)
-    const [it, st, ct, un] = await Promise.all([
-      supabase.from('items').select('*, categories(name), units(name)').order('code'),
-      supabase.from('item_stock').select('*'),
+    const until = PAGE * pages - 1
+    let iq = supabase.from('items').select('*, categories(name), units(name)', { count: 'exact' }).order('code').range(0, until)
+    const term = q.trim().replace(/[%,()]/g, '')
+    if (term) iq = iq.or(`name.ilike.%${term}%,code.ilike.%${term}%,barcode.ilike.%${term}%`)
+    if (cat) iq = iq.eq('category_id', cat)
+    const [it, ct, un] = await Promise.all([
+      iq,
       supabase.from('categories').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('units').select('*').eq('is_active', true),
     ])
-    setItems((it.data as Item[]) || [])
+    const rows = (it.data as Item[]) || []
+    setItems(rows)
+    setTotal(it.count ?? rows.length)
+    const ids = rows.map((r) => r.id)
     const map: Record<string, number> = {}
-    for (const s of (st.data as ItemStock[]) || []) map[s.item_id] = num(s.qty)
+    if (ids.length) {
+      const { data: st } = await supabase.from('item_stock').select('*').in('item_id', ids)
+      for (const s of (st as ItemStock[]) || []) map[s.item_id] = num(s.qty)
+    }
     setStock(map)
     setCats((ct.data as Category[]) || [])
     setUnits((un.data as Unit[]) || [])
     setLoading(false)
   }
 
-  useEffect(() => { load() }, [refreshN])
+  useEffect(() => {
+    const t = setTimeout(() => { setPagesLoaded(1); load(1) }, 250)
+    return () => clearTimeout(t)
+  }, [q, cat, refreshN])
 
   const filtered = useMemo(() => {
-    const term = q.trim().toLowerCase()
     return items.filter((i) => {
-      if (term && !(i.name.toLowerCase().includes(term) || i.code.toLowerCase().includes(term) || (i.barcode || '').toLowerCase().includes(term))) return false
-      if (cat && i.category_id !== cat) return false
       const qty = num(stock[i.id])
       if (stockFilter === 'in' && qty <= 0) return false
       if (stockFilter === 'out' && qty > 0) return false
@@ -123,7 +137,7 @@ export default function Inventory() {
 
   return (
     <div>
-      <PageHeader title="المخزون" subtitle={`${filtered.length} صنف`} actions={
+      <PageHeader title="المخزون" subtitle={`${total} صنف`} actions={
         <>
           {can('inventory', 'export') && <button className="btn-primary" onClick={() => printArea()}><Printer size={18} /> طباعة</button>}
           {can('inventory', 'export') && <button className="btn bg-brand-600 text-white hover:bg-brand-700" onClick={exportExcel}><Download size={18} /> Excel</button>}
@@ -210,6 +224,13 @@ export default function Inventory() {
               )
             })}
           </div>
+          {items.length < total && (
+            <div className="text-center pt-4 pb-2">
+              <button className="btn-primary" onClick={() => { const n = pagesLoaded + 1; setPagesLoaded(n); load(n) }}>
+                عرض المزيد ({total - items.length} صنف متبقي)
+              </button>
+            </div>
+          )}
         </>
       )}
 

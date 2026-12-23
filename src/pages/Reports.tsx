@@ -50,8 +50,8 @@ export default function Reports() {
         supabase.from('item_stock').select('*'),
         supabase.from('categories').select('*').order('sort_order'),
         supabase.from('suppliers').select('*').order('name'),
-        supabase.from('stock_movements').select('*, items(code,name)').gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(5000),
-        supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').gte('doc_date', from).lte('doc_date', to).limit(3000),
+        supabase.from('stock_movements').select('*, items(code,name)').gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(300),
+        supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').gte('doc_date', from).lte('doc_date', to).limit(300),
       ])
       setItems((it.data as Item[]) || [])
       const map: Record<string, number> = {}
