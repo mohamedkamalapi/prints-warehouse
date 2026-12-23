@@ -1,5 +1,5 @@
 /* خدمة العمل دون اتصال — نظام مخزن المطبوعات */
-const VERSION = 'v1798017697608'
+const VERSION = 'v1798017773892'
 const CACHE = `prints-${VERSION}`
 const BASE = self.registration.scope
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png']
