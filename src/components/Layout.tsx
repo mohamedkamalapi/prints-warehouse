@@ -223,9 +223,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 {refreshed ? <Check size={14} /> : <RefreshCw size={13} />}
               </button>
               <p className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">
-                <span className="hidden md:inline">{company} · {profile?.full_name} · </span>
                 {todayLabel}
-                <span className="font-mono"> · v{APP_VERSION}</span>
               </p>
             </div>
           </div>
