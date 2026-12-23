@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { cached, clearCache } from '../lib/cache'
 import { getXLSX } from '../lib/xlsx'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams, useNavigate } from 'react-router-dom'
 import { Plus, Printer, Download, CheckCircle2, XCircle, Eye, Pencil } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
@@ -19,6 +19,7 @@ interface Props { docTypes: DocType[]; title: string; subtitle: string; screen: 
 export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   const refreshN = useRefreshSignal()
   const { can } = useAuth()
+  const navigate = useNavigate()
   const { settings } = useSettings()
   const toast = useToast()
   const [params, setParams] = useSearchParams()
@@ -129,7 +130,9 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
       <PageHeader title={title} subtitle={`${subtitle} · ${total}`} actions={
         <>
           {can(screen, 'export') && <button className="btn bg-brand-600 text-white hover:bg-brand-700" onClick={exportExcel}><Download size={18} /> Excel</button>}
-          {can(screen, 'add') && <button className="btn-primary" onClick={openNew}><Plus size={18} /> حركة جديدة</button>}
+          {can(screen, 'add') && (docTypes.length === 1 && docTypes[0] === 'out'
+            ? <button className="btn-primary" onClick={() => navigate('/outgoing/new')}><Plus size={18} /> صادر جديد</button>
+            : <button className="btn-primary" onClick={openNew}><Plus size={18} /> حركة جديدة</button>)}
         </>
       } />
 

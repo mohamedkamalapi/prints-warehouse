@@ -110,7 +110,15 @@ export function Layout({ children }: { children: ReactNode }) {
   const logout = async () => { setConfirmOut(false); await signOut(); navigate('/login') }
 
   // أي لوحة مفتوحة (القائمة أو تأكيد الخروج أو تنبيه التثبيت) تقفل تمرير الخلفية
-  useScrollLock(navOpen || confirmOut || iosHint)
+  // على الشاشات الكبيرة القائمة ثابتة مفتوحة — ما تقفلش تمرير الصفحة عشانها
+  const [wide, setWide] = useState<boolean>(() => typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : false)
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const on = () => setWide(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  useScrollLock((navOpen && !wide) || confirmOut || iosHint)
 
   // بيانات ترويسة الطباعة (اسم المخزن + المستخدم)
   useEffect(() => {
