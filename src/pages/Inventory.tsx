@@ -202,12 +202,21 @@ export default function Inventory() {
                     return (
                       <tr key={i.id}>
                         <td className="font-mono text-xs">{i.code}</td>
-                        <td className="font-mono text-[11px] text-brand-700/60 whitespace-nowrap">{i.barcode || '—'}</td>
+                        <td className="whitespace-nowrap">
+                          <span className="inline-block rounded-md bg-brand-50 dark:bg-[#1b2a22] px-2 py-0.5 text-[12px] font-bold num text-brand-700 dark:text-emerald-300">{i.barcode || '—'}</span>
+                        </td>
                         <td className="font-semibold max-w-[220px] truncate">{i.name}</td>
-                        <td className="text-xs text-brand-700/60">{i.categories?.name || '—'}</td>
-                        <td className="text-xs">{i.units?.name || '—'}</td>
                         <td>
-                          <span className={cx('font-bold', qty <= 0 ? 'text-red-600' : low ? 'text-amber-600' : 'text-brand-800 dark:text-cream-100')}>
+                          <span className="inline-block rounded-md bg-cream-200 px-2 py-0.5 text-[12px] font-bold text-brand-700 dark:bg-[#24382c] dark:text-cream-200">{i.categories?.name || '—'}</span>
+                        </td>
+                        <td className="text-xs text-brand-700/70 dark:text-cream-300/70">{i.units?.name || '—'}</td>
+                        <td>
+                          <span className={cx('inline-block min-w-[86px] rounded-xl border px-2.5 py-0.5 text-[14px] font-extrabold num',
+                            qty <= 0
+                              ? 'border-red-300 bg-red-100 text-red-800'
+                              : low
+                                ? 'border-amber-300 bg-amber-100 text-amber-900'
+                                : 'border-emerald-300 bg-emerald-100 text-emerald-900')}>
                             {fmtQty(qty)}
                           </span>
                           {low && qty > 0 && <AlertTriangle size={14} className="inline mr-1 text-amber-500" />}
