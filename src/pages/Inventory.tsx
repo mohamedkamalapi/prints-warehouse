@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { getXLSX } from '../lib/xlsx'
 import { cached, clearCache } from '../lib/cache'
 import { Pencil, Plus, Printer, Download, AlertTriangle, Trash2 } from 'lucide-react'
@@ -65,8 +65,12 @@ export default function Inventory() {
     setLoading(false)
   }
 
+  const firstRun = useRef(true)
   useEffect(() => {
-    const t = setTimeout(() => { setPagesLoaded(1); load(1) }, 250)
+    // أول تحميل فورًا (من الكاش)، والتأخير البسيط للبحث بس
+    const delay = firstRun.current ? 0 : 250
+    firstRun.current = false
+    const t = setTimeout(() => { setPagesLoaded(1); load(1) }, delay)
     return () => clearTimeout(t)
   }, [q, cat, refreshN])
 
