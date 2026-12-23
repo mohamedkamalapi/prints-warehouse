@@ -385,6 +385,16 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
         </table>
       </div>
 
+      {/* ===== شريط الإجمالي تحت: عدد الأصناف وإجمالي القطع زي الـERP ===== */}
+      <div className="shrink-0 mt-2 flex items-center justify-between gap-3 rounded-bento border border-cream-300 bg-white px-4 py-2 shadow-sm no-print dark:border-[#24382c] dark:bg-[#132019]">
+        <span className="text-sm font-bold text-brand-700/80 dark:text-cream-300/80">
+          عدد الأصناف: <span className="num text-[16px] font-extrabold text-brand-900 dark:text-cream-100">{lines.length}</span>
+        </span>
+        <span className="text-sm font-bold text-brand-700/80 dark:text-cream-300/80">
+          إجمالي القطع: <span className="num text-[18px] font-extrabold text-emerald-800 dark:text-emerald-300">{fmtQty(totalQty)}</span>
+        </span>
+      </div>
+
       <Modal open={newOpen} onClose={() => setNewOpen(false)} title="صنف جديد">
         <div className="space-y-2">
           <label className="block"><span className="text-[11px] font-bold text-brand-700/70">كود الصنف (النظام بيولّده)</span>

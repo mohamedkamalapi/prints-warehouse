@@ -197,22 +197,22 @@ export default function Dashboard() {
 
       {/* ===== KPI cards ===== */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-4">
-        <div className="rounded-bento bg-brand text-white p-5 shadow-bento">
+        <button onClick={() => navigate('/inventory')} className="rounded-bento bg-brand text-white p-5 shadow-bento text-right transition hover:brightness-110">
           <div className="flex items-center justify-between opacity-90"><span className="text-xs font-bold">الأصناف</span><Package size={18} /></div>
           <p className="text-3xl font-bold mt-2">{kpis.itemsCount}</p>
-        </div>
-        <div className="card !p-5">
+        </button>
+        <button onClick={() => navigate('/incoming')} className="card !p-5 text-right transition hover:bg-cream-50 dark:hover:bg-[#1b2a22]">
           <div className="flex items-center justify-between text-brand-700/60 dark:text-cream-300/60"><span className="text-xs font-bold">وارد الفترة</span><ArrowDownToLine size={18} /></div>
           <p className="text-3xl font-bold mt-2 text-brand-800 dark:text-cream-100">{fmtQty(kpis.inQty)}</p>
-        </div>
-        <div className="card !p-5">
+        </button>
+        <button onClick={() => navigate('/outgoing')} className="card !p-5 text-right transition hover:bg-cream-50 dark:hover:bg-[#1b2a22]">
           <div className="flex items-center justify-between text-brand-700/60 dark:text-cream-300/60"><span className="text-xs font-bold">صادر الإنتاج</span><ArrowUpFromLine size={18} /></div>
           <p className="text-3xl font-bold mt-2 text-brand-800 dark:text-cream-100">{fmtQty(kpis.outQty)}</p>
-        </div>
-        <div className="rounded-bento bg-gold-soft p-5 shadow-bento">
+        </button>
+        <button onClick={() => navigate('/inventory?filter=below')} className="rounded-bento bg-gold-soft p-5 shadow-bento text-right transition hover:brightness-105">
           <div className="flex items-center justify-between text-brand-900/70"><span className="text-xs font-bold">تحت حد الطلب</span><AlertTriangle size={18} /></div>
           <p className="text-3xl font-bold mt-2 text-brand-900">{kpis.below}</p>
-        </div>
+        </button>
       </div>
 
       </div>

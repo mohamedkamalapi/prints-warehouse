@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { getXLSX } from '../lib/xlsx'
 import { cached, clearCache } from '../lib/cache'
 import { Pencil, Plus, Printer, Download, AlertTriangle, Trash2 } from 'lucide-react'
@@ -22,7 +23,10 @@ export default function Inventory() {
   const [loading, setLoading] = useState(true)
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
-  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out' | 'below'>('all')
+  const [sp] = useSearchParams()
+  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out' | 'below'>(
+    (sp.get('filter') as 'all' | 'in' | 'out' | 'below') || 'all',
+  )
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Item | null>(null)
   const [form, setForm] = useState({ code: '', name: '', barcode: '', category_id: '', unit_id: '', min_qty: '0', notes: '', is_active: true, qty: '' })
