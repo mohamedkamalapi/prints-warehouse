@@ -177,7 +177,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
                       <td className="font-mono text-xs font-bold">
                         {d.doc_no}
                         {(d as unknown as { notes?: string | null }).notes && (
-                          <span className="mt-1 block max-w-[170px] truncate rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-900" title={(d as unknown as { notes?: string }).notes || ''}>
+                          <span className="mt-1 block max-w-[260px] whitespace-normal break-words leading-snug rounded-md bg-gold-soft px-1.5 py-0.5 text-[11px] font-bold text-brand-900" title={(d as unknown as { notes?: string }).notes || ''}>
                             💬 {(d as unknown as { notes?: string }).notes}
                           </span>
                         )}
