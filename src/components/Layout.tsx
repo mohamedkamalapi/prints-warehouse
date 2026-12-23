@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, Package, ArrowDownToLine, ArrowUpFromLine, RotateCcw,
-  Truck, FileBarChart, Settings as SettingsIcon, Users, LogOut, Moon, Sun, Menu, X, ClipboardCheck,
+  Truck, FileBarChart, Settings as SettingsIcon, Users, LogOut, Moon, Sun, Menu, ClipboardCheck,
   Download, Share, RefreshCw, Check,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
@@ -13,6 +13,7 @@ import { setPrintMeta } from '../lib/print'
 import { useSettings } from '../context/SettingsContext'
 import { SCREENS, ROLE_LABEL } from '../lib/permissions'
 import type { Screen } from '../lib/types'
+import { useScrollLock } from '../lib/scrollLock'
 import { cx } from '../lib/utils'
 
 const ICONS: Record<string, ReactNode> = {
@@ -105,6 +106,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const [confirmOut, setConfirmOut] = useState(false)
   const logout = async () => { setConfirmOut(false); await signOut(); navigate('/login') }
 
+  // أي لوحة مفتوحة (القائمة أو تأكيد الخروج أو تنبيه التثبيت) تقفل تمرير الخلفية
+  useScrollLock(navOpen || confirmOut || iosHint)
+
   // بيانات ترويسة الطباعة (اسم المخزن + المستخدم)
   useEffect(() => {
     setPrintMeta({ company, user: profile?.full_name || '', role: profile ? ROLE_LABEL[profile.role] : '' })
@@ -166,14 +170,10 @@ export function Layout({ children }: { children: ReactNode }) {
               <p className="font-bold text-brand-800 dark:text-cream-100 truncate">{company}</p>
               <p className="text-[11px] text-brand-700/70 dark:text-cream-300/70 truncate">نظام مخزن المطبوعات · v{APP_VERSION}</p>
             </div>
-            <button onClick={() => setNav(false)} aria-label="إغلاق القائمة"
-              className="shrink-0 w-9 h-9 rounded-full bg-white dark:bg-[#132019] border border-cream-300 dark:border-[#24382c] text-brand-800 dark:text-cream-100 grid place-items-center hover:bg-cream-50">
-              <X size={17} />
-            </button>
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-1">{navLinks}</nav>
+        <nav className="flex-1 overflow-y-auto overscroll-contain px-3 py-3 space-y-1">{navLinks}</nav>
 
         <div className="p-3 border-t border-cream-200 dark:border-[#1e2f26]">
           <div className="flex items-center gap-2 px-2 py-2">

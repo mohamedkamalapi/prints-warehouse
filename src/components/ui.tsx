@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import type { ReactNode } from 'react'
 import { X, CheckCircle2, AlertTriangle, Loader2, Search, Inbox } from 'lucide-react'
 import { cx } from '../lib/utils'
+import { useScrollLock } from '../lib/scrollLock'
 
 /* ---------------- Toasts ---------------- */
 type Toast = { id: number; text: string; kind: 'ok' | 'err' }
@@ -61,12 +62,13 @@ export function Modal({ open, onClose, title, children, wide }: {
     if (open) document.addEventListener('keydown', h)
     return () => document.removeEventListener('keydown', h)
   }, [open, onClose])
+  useScrollLock(open)
 
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40 p-0 md:p-6 no-print" onClick={onClose}>
       <div
-        className={cx('bg-cream-100 dark:bg-[#0f1a14] w-full rounded-t-bento md:rounded-bento shadow-2xl max-h-[92vh] overflow-y-auto',
+        className={cx('bg-cream-100 dark:bg-[#0f1a14] w-full rounded-t-bento md:rounded-bento shadow-2xl max-h-[92vh] overflow-y-auto overscroll-contain',
           wide ? 'md:max-w-4xl' : 'md:max-w-lg')}
         onClick={(e) => e.stopPropagation()}
       >
