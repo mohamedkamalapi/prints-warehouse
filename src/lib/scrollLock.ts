@@ -5,14 +5,17 @@ let locks = 0
 
 function apply(on: boolean) {
   const b = document.body
+  const h = document.documentElement
   if (on) {
     b.style.overflow = 'hidden'
+    h.style.overflow = 'hidden'
     b.style.overscrollBehavior = 'contain'
-    document.documentElement.style.overscrollBehavior = 'contain'
+    h.style.overscrollBehavior = 'contain'
   } else {
     b.style.overflow = ''
+    h.style.overflow = ''
     b.style.overscrollBehavior = ''
-    document.documentElement.style.overscrollBehavior = ''
+    h.style.overscrollBehavior = ''
   }
 }
 
