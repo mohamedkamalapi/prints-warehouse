@@ -47,8 +47,8 @@ export default function Dashboard() {
     const load = async () => {
       setLoading(true)
       const [it, st, ct, sp, mv, dc, ym] = await Promise.all([
-        cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
-        cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
+        cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
+        cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
         supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)')

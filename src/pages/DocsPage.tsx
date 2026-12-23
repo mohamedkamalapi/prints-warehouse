@@ -42,7 +42,7 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
   const load = async (pages = 1) => {
     setLoading(true)
     // الكاش المحمّل بعد الدخول بيغطي المستندات — بنفلتر منه فورًا، ولو مش موجود بنسأل السيرفر
-    const all = (await cached('docs', 30000, async () => (await supabase.from('documents')
+    const all = (await cached('docs', 120000, async () => (await supabase.from('documents')
       .select('*, suppliers(name), production_sections(name), document_lines(*, items(code,name,units(name)))')
       .order('doc_date', { ascending: false }).order('created_at', { ascending: false }).limit(300)).data)) as unknown as Doc[] | null
     let rows: Doc[]

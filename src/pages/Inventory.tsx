@@ -44,7 +44,7 @@ export default function Inventory() {
     const useCache = !term && !cat
     const [it, st, ct, un] = await Promise.all([
       useCache ? Promise.resolve({ data: null, count: 0 }) : iq,
-      cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
+      cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
       cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true)).data),
     ])
@@ -52,7 +52,7 @@ export default function Inventory() {
     let rows = (it.data as Item[]) || []
     let count = it.count ?? rows.length
     if (useCache) {
-      const all = (await cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
+      const all = (await cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
       if (all && all.length) { rows = all.slice(0, until + 1); count = all.length }
     }
     setItems(rows)

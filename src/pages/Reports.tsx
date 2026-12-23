@@ -47,12 +47,12 @@ export default function Reports() {
     const load = async () => {
       setLoading(true)
       const [it, st, ct, sp, mv, dc] = await Promise.all([
-        cached('items', 30000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
-        cached('stock', 30000, async () => (await supabase.from('item_stock').select('*')).data),
+        cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
+        cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
-        cached('movs', 30000, async () => (await supabase.from('stock_movements').select('*, items(code,name)').order('created_at', { ascending: false }).limit(300)).data),
-        cached('docs', 30000, async () => (await supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').order('doc_date', { ascending: false }).limit(300)).data),
+        cached('movs', 120000, async () => (await supabase.from('stock_movements').select('*, items(code,name)').order('created_at', { ascending: false }).limit(300)).data),
+        cached('docs', 120000, async () => (await supabase.from('documents').select('*, suppliers(name), production_sections(name), document_lines(qty, item_id)').order('doc_date', { ascending: false }).limit(300)).data),
       ])
       setItems((it as unknown as Item[]) || [])
       const map: Record<string, number> = {}

@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { cached } from './cache'
 
 // تحميل بيانات المخزن مرة واحدة بعد الدخول — بعدها التنقّل بيبقى من الكاش فورًا
-export const TTL = { live: 30000, ref: 300000 }
+export const TTL = { live: 120000, ref: 300000 }
 
 export function prefetchAll() {
   const jobs: Promise<unknown>[] = [
