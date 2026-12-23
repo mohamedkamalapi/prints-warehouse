@@ -29,11 +29,10 @@ export default function NewOutgoing() {
 
   const [q, setQ] = useState('')
   const [cat, setCat] = useState('')
-  const [onlyAvailable, setOnlyAvailable] = useState(true)
+  const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out'>('all')
   const [qty, setQty] = useState<Record<string, string>>({})
   const [date, setDate] = useState(todayISO())
   const [sectionId, setSectionId] = useState('')
-  const [receiver, setReceiver] = useState('')
   const [notes, setNotes] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -66,11 +65,12 @@ export default function NewOutgoing() {
     return items.filter((i) => {
       if (cat && i.category_id !== cat) return false
       const q0 = num(stock[i.id])
-      if (onlyAvailable && q0 <= 0) return false
+      if (stockFilter === 'in' && q0 <= 0) return false
+      if (stockFilter === 'out' && q0 > 0) return false
       if (!t) return true
       return (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').includes(t)
     })
-  }, [items, stock, q, cat, onlyAvailable])
+  }, [items, stock, q, cat, stockFilter])
 
   const lines = useMemo(
     () => rows.filter((r) => num(qty[r.id]) > 0).map((r) => ({ item: r, qty: num(qty[r.id]) })),
@@ -108,7 +108,7 @@ export default function NewOutgoing() {
       supplierId: null,
       sectionId,
       workOrder: null,
-      receiver: receiver || null,
+      receiver: null,
       originalDoc: null,
       reason: null,
       notes: notes || null,
@@ -129,7 +129,7 @@ export default function NewOutgoing() {
       if (e1) throw e1
       const { data: doc, error: e2 } = await supabase.from('documents').insert({
         doc_type: 'out', doc_no: no as string, doc_date: date, status: 'draft',
-        section_id: sectionId, receiver: receiver || null, notes: notes || null,
+        section_id: sectionId, notes: notes || null,
         created_by: profile?.id || null, created_by_name: profile?.full_name || null,
       }).select().single()
       if (e2) throw e2
@@ -181,7 +181,7 @@ export default function NewOutgoing() {
           <span className="text-sm text-brand-700/60 dark:text-cream-300/60 num">{lines.length} صنف · {fmtQty(totalQty)}</span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
           <label className="block">
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">التاريخ</span>
             <input type="date" className="input w-full" value={date} onChange={(e) => setDate(e.target.value)} />
@@ -190,10 +190,6 @@ export default function NewOutgoing() {
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">القسم / خط الإنتاج *</span>
             <Select value={sectionId} onChange={setSectionId} options={sectionOptions} placeholder="اختر القسم" />
           </div>
-          <label className="block">
-            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">المستلم</span>
-            <input className="input w-full" value={receiver} onChange={(e) => setReceiver(e.target.value)} placeholder="اسم المستلم" />
-          </label>
           <label className="block">
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
             <input className="input w-full" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="ملاحظات (اختياري)" />
@@ -206,11 +202,10 @@ export default function NewOutgoing() {
             <input className="input pr-11 w-full" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الباركود أو الكود" />
           </div>
           <div className="w-[170px]"><Select value={cat} onChange={setCat} options={catOptions} /></div>
-          <button
-            className={`btn-ghost !min-h-[44px] ${onlyAvailable ? '!bg-brand !text-white' : ''}`}
-            onClick={() => setOnlyAvailable((v) => !v)}>
-            المتاح فقط
-          </button>
+          <div className="w-[150px]">
+            <Select value={stockFilter} onChange={(v) => setStockFilter(v as 'all' | 'in' | 'out')}
+              options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'رصيد' }, { value: 'out', label: 'بدون رصيد' }]} />
+          </div>
           <button className="btn-ghost !min-h-[44px]" onClick={printSheet}><Printer size={18} /> طباعة</button>
           <button className="btn-ghost !min-h-[44px]" onClick={exportExcel} disabled={!can('outgoing', 'export')}><Download size={18} /> إكسل</button>
           <button className="btn-primary !min-h-[44px]" onClick={save} disabled={busy}>
@@ -225,23 +220,23 @@ export default function NewOutgoing() {
           <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22]">
             <tr className="text-right text-[12px] text-brand-800/80 dark:text-cream-200/80">
               <th className="px-3 py-2 font-bold">الكود</th>
+              <th className="px-3 py-2 font-bold">الباركود</th>
               <th className="px-3 py-2 font-bold">الصنف</th>
-              <th className="px-3 py-2 font-bold">التصنيف</th>
+              <th className="px-3 py-2 font-bold w-[120px]">الكمية</th>
               <th className="px-3 py-2 font-bold">المتاح</th>
-              <th className="px-3 py-2 font-bold w-[130px]">الكمية</th>
+              <th className="px-3 py-2 font-bold">التصنيف</th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={5} className="p-6 text-center text-brand-700/60">جاري التحميل…</td></tr>}
-            {!loading && rows.length === 0 && <tr><td colSpan={5} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
+            {loading && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">جاري التحميل…</td></tr>}
+            {!loading && rows.length === 0 && <tr><td colSpan={6} className="p-6 text-center text-brand-700/60">لا توجد أصناف مطابقة</td></tr>}
             {rows.map((it) => {
               const avail = num(stock[it.id])
               return (
                 <tr key={it.id} className="border-t border-cream-200 dark:border-[#1e2f26]">
-                  <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80">{it.code}</td>
+                  <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80 whitespace-nowrap">{it.code}</td>
+                  <td className="px-3 py-1.5 num text-brand-700/70 dark:text-cream-300/70 whitespace-nowrap">{it.barcode || '—'}</td>
                   <td className="px-3 py-1.5 font-semibold">{it.name}</td>
-                  <td className="px-3 py-1.5 text-brand-700/70 dark:text-cream-300/70">{it.categories?.name || '—'}</td>
-                  <td className={`px-3 py-1.5 num ${avail <= 0 ? 'text-red-600 font-bold' : ''}`}>{fmtQty(avail)}</td>
                   <td className="px-3 py-1.5">
                     <input
                       data-qty={it.id}
@@ -255,6 +250,8 @@ export default function NewOutgoing() {
                       placeholder="0"
                     />
                   </td>
+                  <td className={`px-3 py-1.5 num whitespace-nowrap ${avail <= 0 ? 'text-red-600 font-bold' : ''}`}>{fmtQty(avail)}</td>
+                  <td className="px-3 py-1.5 text-brand-700/70 dark:text-cream-300/70">{it.categories?.name || '—'}</td>
                 </tr>
               )
             })}
