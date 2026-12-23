@@ -51,11 +51,9 @@ export default function Dashboard() {
         cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').order('sort_order')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').order('name')).data),
-        supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)')
-          .gte('created_at', from + 'T00:00:00').lte('created_at', to + 'T23:59:59').order('created_at', { ascending: false }).limit(300),
-        supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').gte('doc_date', from).lte('doc_date', to).limit(300),
-        supabase.from('stock_movements').select('id,item_id,qty,movement_type,created_at')
-          .gte('created_at', daysAgoISO(365) + 'T00:00:00').limit(2000),
+        cached('movs', 120000, async () => (await supabase.from('stock_movements').select('id,document_id,item_id,qty,movement_type,doc_no,user_name,created_at,items(code,name)').order('created_at', { ascending: false }).limit(300)).data),
+        cached('docs', 120000, async () => (await supabase.from('documents').select('id,supplier_id,doc_type,status,reason,suppliers(name)').order('doc_date', { ascending: false }).limit(300)).data),
+        cached('movs_year', 300000, async () => (await supabase.from('stock_movements').select('id,item_id,qty,movement_type,created_at').order('created_at', { ascending: false }).limit(2000)).data),
       ])
       if (!alive) return
       setItems((it as unknown as Item[]) || [])
@@ -64,9 +62,11 @@ export default function Dashboard() {
       setStock(map)
       setCats((ct as unknown as Category[]) || [])
       setSuppliers((sp as unknown as Supplier[]) || [])
-      setMovs((mv.data as unknown as Movement[]) || [])
-      setDocs((dc.data as unknown as DocRow[]) || [])
-      setYearMovs((ym.data as unknown as Movement[]) || [])
+      const mvRows = ((mv as unknown as Movement[]) || []).filter((m) => (m.created_at || '').slice(0, 10) >= from && (m.created_at || '').slice(0, 10) <= to)
+      setMovs(mvRows)
+      const dcRows = ((dc as unknown as { doc_date: string }[]) || []).filter((d) => d.doc_date >= from && d.doc_date <= to)
+      setDocs(dcRows)
+      setYearMovs(((ym as unknown as Movement[]) || []).filter((m) => (m.created_at || '') >= daysAgoISO(365)))
       setLoading(false)
     }
     load()
