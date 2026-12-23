@@ -245,7 +245,7 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
       {/* ===== الشريط الثابت ===== */}
       <div className="shrink-0 space-y-3 pb-3 no-print">
         <div className="flex items-center gap-2">
-          <button className="btn-ghost !min-h-[40px] !px-2" onClick={() => navigate(type === 'in' ? '/incoming' : '/outgoing')} aria-label="رجوع"><ArrowRight size={18} /></button>
+          <button className="btn-ghost !min-h-[44px]" onClick={() => navigate(type === 'in' ? '/incoming' : '/outgoing')}><ArrowRight size={18} /> رجوع</button>
           <h1 className="text-xl font-extrabold text-brand-800 dark:text-cream-100">{type === 'in' ? 'وارد جديد' : 'صادر جديد'}</h1>
           <span className="text-sm text-brand-700/60 dark:text-cream-300/60 num">{lines.length} صنف · {fmtQty(totalQty)}</span>
         </div>
