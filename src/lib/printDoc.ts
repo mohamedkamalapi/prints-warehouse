@@ -17,10 +17,10 @@ const CSS = `
 .ps2 .inv-title h2{margin:0 0 6px;font-size:19px;color:#0F5132}
 .ps2 .inv-code{display:inline-flex;align-items:center;gap:8px;background:#EAF3EE;border:1px solid #C9E0D3;border-radius:10px;padding:5px 10px;font-size:10.5px;font-weight:700;color:#0F5132}
 .ps2 .inv-code b{font-size:13.5px;color:#0B3D25}
-.ps2 .inv-blocks{display:grid;gap:9px;margin:13px 0}
-.ps2 .inv-block{background:#F7F5EE;border:1px solid #E6E1D2;border-radius:12px;padding:8px 10px;text-align:center}
+.ps2 .inv-blocks{display:grid;gap:7px;margin:13px 0}
+.ps2 .inv-block{background:#F7F5EE;border:1px solid #E6E1D2;border-radius:12px;padding:8px 6px;text-align:center;min-width:0}
 .ps2 .inv-block span{display:block;font-size:10px;font-weight:700;color:#6b7f74}
-.ps2 .inv-block b{display:block;font-size:12.5px;color:#0F5132;margin-top:3px}
+.ps2 .inv-block b{display:block;font-size:12px;color:#0F5132;margin-top:3px;white-space:normal;word-break:break-word;line-height:1.5}
 .ps2 .inv-block.hl{background:#0F5132;border-color:#0F5132}
 .ps2 .inv-block.hl span{color:rgba(255,255,255,.92)}
 .ps2 .inv-block.hl b{color:#fff}
