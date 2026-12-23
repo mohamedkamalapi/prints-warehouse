@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as XLSX from 'xlsx'
-import { Pencil, Plus, Printer, Download, AlertTriangle } from 'lucide-react'
+import { Pencil, Plus, Printer, Download, AlertTriangle, Trash2 } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useRefreshSignal } from '../lib/useRefresh'
 import { useAuth } from '../context/AuthContext'
@@ -12,7 +12,7 @@ import type { Category, Item, ItemStock, Unit } from '../lib/types'
 
 export default function Inventory() {
   const refreshN = useRefreshSignal()
-  const { can } = useAuth()
+  const { can, profile } = useAuth()
   const toast = useToast()
   const [items, setItems] = useState<Item[]>([])
   const [stock, setStock] = useState<Record<string, number>>({})
@@ -24,7 +24,9 @@ export default function Inventory() {
   const [stockFilter, setStockFilter] = useState<'all' | 'in' | 'out' | 'below'>('all')
   const [open, setOpen] = useState(false)
   const [editing, setEditing] = useState<Item | null>(null)
-  const [form, setForm] = useState({ code: '', name: '', barcode: '', category_id: '', unit_id: '', min_qty: '0', notes: '', is_active: true })
+  const [form, setForm] = useState({ code: '', name: '', barcode: '', category_id: '', unit_id: '', min_qty: '0', notes: '', is_active: true, qty: '' })
+  const [confirmDel, setConfirmDel] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const load = async () => {
@@ -61,7 +63,7 @@ export default function Inventory() {
 
   const openNew = () => {
     setEditing(null)
-    setForm({ code: '', name: '', barcode: '', category_id: cats[0]?.id || '', unit_id: units[0]?.id || '', min_qty: '0', notes: '', is_active: true })
+    setForm({ code: '', name: '', barcode: '', category_id: cats[0]?.id || '', unit_id: units[0]?.id || '', min_qty: '0', notes: '', is_active: true, qty: '' })
     setOpen(true)
   }
 
@@ -70,6 +72,7 @@ export default function Inventory() {
     setForm({
       code: i.code, name: i.name, barcode: i.barcode || '', category_id: i.category_id || '', unit_id: i.unit_id || '',
       min_qty: String(i.min_qty ?? 0), notes: i.notes || '', is_active: i.is_active,
+      qty: String(num(stock[i.id])),
     })
     setOpen(true)
   }
@@ -85,11 +88,25 @@ export default function Inventory() {
     const { error } = editing
       ? await supabase.from('items').update(payload).eq('id', editing.id)
       : await supabase.from('items').insert(payload)
+    if (error) { setSaving(false); toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل' : 'تعذر الحفظ: ' + error.message, 'err'); return }
+    if (editing && form.qty !== '' && Number(form.qty) !== num(stock[editing.id])) {
+      const { error: qErr } = await supabase.rpc('set_item_qty', { p_id: editing.id, p_qty: Number(form.qty) })
+      if (qErr) { setSaving(false); toast('تم حفظ البيانات لكن تعذر تعديل الرصيد: ' + qErr.message, 'err'); load(); return }
+    }
     setSaving(false)
-    if (error) { toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل' : 'تعذر الحفظ: ' + error.message, 'err'); return }
     toast(editing ? 'تم تعديل الصنف' : 'تم إضافة الصنف')
     setOpen(false)
     load()
+  }
+
+  const doDelete = async () => {
+    if (!editing) return
+    setDeleting(true)
+    const { error } = await supabase.rpc('delete_item', { p_id: editing.id })
+    setDeleting(false)
+    if (error) { toast('تعذر الحذف: ' + error.message, 'err'); return }
+    toast('تم حذف الصنف')
+    setConfirmDel(false); setOpen(false); load()
   }
 
   const exportExcel = () => {
@@ -211,6 +228,12 @@ export default function Inventory() {
             </Field>
           </div>
           <Field label="اسم الصنف *"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
+          {editing && (
+            <Field label="الرصيد (الكمية الفعلية)">
+              <input type="number" className="input font-bold" value={form.qty} onChange={(e) => setForm({ ...form, qty: e.target.value })} />
+              <p className="text-[11px] text-brand-700/50 mt-1">أي تغيير هنا يتسجل كمستند تسوية باسمك في سجل الحركات.</p>
+            </Field>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <Field label="التصنيف">
               <select className="input" value={form.category_id} onChange={(e) => setForm({ ...form, category_id: e.target.value })}>
@@ -225,9 +248,36 @@ export default function Inventory() {
             <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-5 h-5 accent-[#0F5132]" />
             الصنف نشط
           </label>
-          <div className="flex gap-2 justify-end pt-2">
+          <div className="flex gap-2 justify-between pt-2">
+            <div>
+              {editing && profile?.role === 'admin' && (
+                <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={() => setConfirmDel(true)}>
+                  <Trash2 size={16} /> حذف الصنف
+                </button>
+              )}
+            </div>
+            <div className="flex gap-2">
             <button className="btn-ghost" onClick={() => setOpen(false)}>إلغاء</button>
             <button className="btn-primary" onClick={save} disabled={saving}>{saving ? 'جارٍ الحفظ...' : 'حفظ'}</button>
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal open={confirmDel} onClose={() => setConfirmDel(false)} title="تأكيد حذف الصنف">
+        <div className="space-y-4">
+          <div className="rounded-2xl bg-red-50 border border-red-200 p-4">
+            <p className="font-bold text-red-800">حذف «{editing?.name}» نهائيًا؟</p>
+            <p className="text-sm text-red-700 mt-1">
+              الكود {editing?.code} — الرصيد الحالي {fmtQty(num(stock[editing?.id || '']))} {editing?.units?.name || ''}
+            </p>
+          </div>
+          <p className="text-sm font-semibold text-brand-800">الحذف نهائي ولا يمكن التراجع عنه: الصنف وكل حركاته وسطوره هتتشال من النظام. العملية تتسجل في سجل النشاط باسمك.</p>
+          <div className="flex gap-2 justify-end">
+            <button className="btn-ghost" onClick={() => setConfirmDel(false)}>تراجع</button>
+            <button className="btn bg-red-600 text-white hover:bg-red-700" disabled={deleting} onClick={doDelete}>
+              {deleting ? 'جارٍ الحذف...' : 'نعم، احذف الصنف'}
+            </button>
           </div>
         </div>
       </Modal>
