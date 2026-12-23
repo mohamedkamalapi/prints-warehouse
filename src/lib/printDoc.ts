@@ -100,7 +100,7 @@ export function printDocSheet(doc: Doc, m: Meta) {
       ${blocks.map(([k, v, hl]) => `<div class="inv-block${hl ? ' hl' : ''}"><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}
     </div>
 
-    ${doc.notes ? `<div class="inv-note"><span>ملاحظات:</span><b>${esc(doc.notes)}</b></div>` : ''}
+    ${doc.notes ? `<div class="inv-note"><span>تعليق على المستند:</span><b>${esc(doc.notes)}</b></div>` : ''}
 
     <table class="inv-table">
       <thead><tr>
