@@ -40,20 +40,18 @@ export default function Inventory() {
     const term = q.trim().replace(/[%,()]/g, '')
     if (term) iq = iq.or(`name.ilike.%${term}%,code.ilike.%${term}%,barcode.ilike.%${term}%`)
     if (cat) iq = iq.eq('category_id', cat)
-    const [it, ct, un] = await Promise.all([
+    // الأصناف صفحة صفحة + أرصدة كل الأصناف (جدول صغير) في نفس الطلب — من غير أي انتظار متسلسل
+    const [it, st, ct, un] = await Promise.all([
       iq,
+      supabase.from('item_stock').select('*'),
       supabase.from('categories').select('*').eq('is_active', true).order('sort_order'),
       supabase.from('units').select('*').eq('is_active', true),
     ])
     const rows = (it.data as Item[]) || []
     setItems(rows)
     setTotal(it.count ?? rows.length)
-    const ids = rows.map((r) => r.id)
     const map: Record<string, number> = {}
-    if (ids.length) {
-      const { data: st } = await supabase.from('item_stock').select('*').in('item_id', ids)
-      for (const s of (st as ItemStock[]) || []) map[s.item_id] = num(s.qty)
-    }
+    for (const s of (st.data as ItemStock[]) || []) map[s.item_id] = num(s.qty)
     setStock(map)
     setCats((ct.data as Category[]) || [])
     setUnits((un.data as Unit[]) || [])
