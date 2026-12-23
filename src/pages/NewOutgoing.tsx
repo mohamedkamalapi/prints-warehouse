@@ -320,9 +320,9 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
           <thead className="sticky top-0 z-10 bg-cream-100 dark:bg-[#1b2a22]">
             <tr className="text-right text-[12px] text-brand-800/80 dark:text-cream-200/80">
               <th className="px-3 py-2 font-bold">الكود</th>
+              <th className="px-2 py-2 font-bold w-[104px] text-center">الكمية</th>
               <th className="px-3 py-2 font-bold">الباركود</th>
               <th className="px-3 py-2 font-bold">الصنف</th>
-              <th className="px-2 py-2 font-bold w-[104px] text-center">الكمية</th>
               <th className="px-2 py-2 font-bold text-center">المتاح</th>
               <th className="px-3 py-2 font-bold">التصنيف</th>
               <th className="w-8"></th>
@@ -341,8 +341,6 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
                 <tr key={it.id} className={cx('border-t border-cream-200 dark:border-[#1e2f26]',
                     num(qty[it.id]) > 0 && avail <= 0 ? 'bg-red-50 dark:bg-red-950/30' : '')}>
                   <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80 whitespace-nowrap">{it.code}</td>
-                  <td className="px-3 py-1.5 num text-brand-700/70 dark:text-cream-300/70 whitespace-nowrap">{it.barcode || '—'}</td>
-                  <td className="px-3 py-1.5 font-semibold">{it.name}</td>
                   <td className="px-2 py-1.5">
                     <input
                       data-qty={it.id}
@@ -357,13 +355,19 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
                       placeholder="0"
                     />
                   </td>
+                  <td className="px-3 py-1.5 num whitespace-nowrap">
+                    <span className="inline-block rounded-md bg-brand-50 dark:bg-[#1b2a22] px-2 py-0.5 text-[12px] font-bold text-brand-700 dark:text-emerald-300">{it.barcode || '—'}</span>
+                  </td>
+                  <td className="px-3 py-1.5 font-semibold">{it.name}</td>
                   <td className="px-2 py-1.5 text-center whitespace-nowrap">
                     <span className={cx('inline-block rounded-xl px-2.5 py-1 text-[15px] font-extrabold num',
                       avail <= 0 ? 'bg-red-100 text-red-700' : avail <= num(it.min_qty) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700')}>
                       {fmtQty(avail)}
                     </span>
                   </td>
-                  <td className="px-3 py-1.5 text-brand-700/70 dark:text-cream-300/70">{it.categories?.name || '—'}</td>
+                  <td className="px-3 py-1.5">
+                    <span className="inline-block rounded-md bg-gold-soft px-2 py-0.5 text-[12px] font-bold text-brand-900 dark:bg-[#2a2417] dark:text-amber-200">{it.categories?.name || '—'}</span>
+                  </td>
                   <td className="text-center">{num(qty[it.id]) > 0 && avail > 0 && <Check size={16} className="text-emerald-600 inline" />}</td>
                 </tr>
               )
