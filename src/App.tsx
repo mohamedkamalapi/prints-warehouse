@@ -43,6 +43,7 @@ function Shell() {
         <Route path="/" element={<Guard screen="dashboard"><Dashboard /></Guard>} />
         <Route path="/inventory" element={<Guard screen="inventory"><Inventory /></Guard>} />
         <Route path="/incoming" element={<Guard screen="incoming"><DocsPage docTypes={['in']} title="الوارد" subtitle="فواتير الوارد من الموردين" screen="incoming" /></Guard>} />
+        <Route path="/incoming/new" element={<Guard screen="incoming"><NewOutgoing type="in" /></Guard>} />
         <Route path="/outgoing" element={<Guard screen="outgoing"><DocsPage docTypes={['out']} title="الصادر" subtitle="صرف للإنتاج والتصنيع" screen="outgoing" /></Guard>} />
         <Route path="/outgoing/new" element={<Guard screen="outgoing"><NewOutgoing /></Guard>} />
         <Route path="/returns" element={<Guard screen="returns"><DocsPage docTypes={['ret_supplier', 'ret_production', 'waste', 'adjust']} title="المرتجعات والهالك" subtitle="مرتجعات الموردين والإنتاج، الهالك، وتسوية الجرد" screen="returns" /></Guard>} />

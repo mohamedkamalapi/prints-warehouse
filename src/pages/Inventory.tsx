@@ -258,8 +258,14 @@ export default function Inventory() {
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'تعديل صنف' : 'صنف جديد'}>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="كود الصنف *"><input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="P-1001" /></Field>
-            <Field label="الباركود (اختياري)"><input className="input font-mono" inputMode="numeric" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} placeholder="6221234567890" /></Field>
+            <Field label="كود الصنف (النظام بيولّده) *">
+              <input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="P-1001" />
+              <p className="text-[11px] text-brand-700/60 mt-1">كود داخلي بيتولد تلقائي — مش الباركود</p>
+            </Field>
+            <Field label="الباركود (اختياري)">
+              <input className="input font-mono" inputMode="numeric" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} placeholder="6221234567890" />
+              <p className="text-[11px] text-brand-700/60 mt-1">الرقم المطبوع على العلبة — تكتبه أو تمسحه بالسكانر</p>
+            </Field>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="الوحدة">

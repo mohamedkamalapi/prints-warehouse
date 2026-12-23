@@ -11,12 +11,12 @@ import { useSettings } from '../context/SettingsContext'
 import { Select } from '../components/Select'
 import { useToast } from '../components/ui'
 import { cx, fmtQty, num, todayISO } from '../lib/utils'
-import type { Category, Item, ItemStock, Section } from '../lib/types'
+import type { Category, Item, ItemStock, Section, Supplier } from '../lib/types'
 
 /* صادر جديد — نفس استخدام شاشة الصادر في نظام المخازن:
    كل الأصناف تحت بعض، الفلاتر والبحث فوق، اللي فوق ثابت والأصناف بس هي اللي بتنزل وتطلع،
    والتنقل بين خانات الكميات بالإنتر والأسهم. */
-export default function NewOutgoing() {
+export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
   const navigate = useNavigate()
   const { profile, can } = useAuth()
   const { settings } = useSettings()
@@ -26,6 +26,8 @@ export default function NewOutgoing() {
   const [stock, setStock] = useState<Record<string, number>>({})
   const [cats, setCats] = useState<Category[]>([])
   const [sections, setSections] = useState<Section[]>([])
+  const [suppliers, setSuppliers] = useState<Supplier[]>([])
+  const [supplierId, setSupplierId] = useState('')
   const [loading, setLoading] = useState(true)
 
   const [q, setQ] = useState('')
@@ -42,11 +44,12 @@ export default function NewOutgoing() {
   useEffect(() => {
     let alive = true
     ;(async () => {
-      const [it, st, ct, sc] = await Promise.all([
+      const [it, st, ct, sc, sp] = await Promise.all([
         cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data),
         cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
         cached('sections', 300000, async () => (await supabase.from('production_sections').select('*').eq('is_active', true).order('name')).data),
+        cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').eq('is_active', true).order('name')).data),
       ])
       if (!alive) return
       setItems(((it as Item[]) || []).filter((i) => i.is_active !== false))
@@ -56,6 +59,8 @@ export default function NewOutgoing() {
       setCats((ct as Category[]) || [])
       setSections((sc as Section[]) || [])
       if ((sc as Section[])?.length) setSectionId((sc as Section[])[0].id)
+      setSuppliers((sp as Supplier[]) || [])
+      if ((sp as Supplier[])?.length) setSupplierId((sp as Supplier[])[0].id)
       setLoading(false)
     })()
     return () => { alive = false }
@@ -97,17 +102,18 @@ export default function NewOutgoing() {
   }
 
   const save = async (mode: 'approve' | 'print' = 'approve') => {
-    if (!sectionId) { toast('اختر القسم أو خط الإنتاج', 'err'); return }
+    if (type === 'in' && !supplierId) { toast('اختر المورد', 'err'); return }
+    if (type === 'out' && !sectionId) { toast('اختر القسم أو خط الإنتاج', 'err'); return }
     if (lines.length === 0) { toast('أدخل كمية لصنف واحد على الأقل', 'err'); return }
     for (const l of lines) {
       if (l.qty > num(stock[l.item.id])) { toast(`الرصيد غير كافٍ للصنف ${l.item.name}`, 'err'); return }
     }
     setBusy(true)
     const payload = {
-      type: 'out' as const,
+      type,
       docDate: date,
-      supplierId: null,
-      sectionId,
+      supplierId: type === 'in' ? supplierId : null,
+      sectionId: type === 'out' ? sectionId : null,
       workOrder: null,
       receiver: null,
       originalDoc: null,
@@ -124,13 +130,14 @@ export default function NewOutgoing() {
       if (isOffline()) {
         enqueueDoc(payload)
         toast('النت قاطع — الحركة اتسجلت على الجهاز وهتترفع أول ما يرجع')
-        clearCache(); navigate('/outgoing'); return
+        clearCache(); navigate(type === 'in' ? '/incoming' : '/outgoing'); return
       }
-      const { data: no, error: e1 } = await supabase.rpc('next_doc_no', { p_type: 'out' })
+      const { data: no, error: e1 } = await supabase.rpc('next_doc_no', { p_type: type })
       if (e1) throw e1
       const { data: doc, error: e2 } = await supabase.from('documents').insert({
-        doc_type: 'out', doc_no: no as string, doc_date: date, status: 'draft',
-        section_id: sectionId, notes: notes || null,
+        doc_type: type, doc_no: no as string, doc_date: date, status: 'draft',
+        section_id: type === 'out' ? sectionId : null,
+        supplier_id: type === 'in' ? supplierId : null, notes: notes || null,
         created_by: profile?.id || null, created_by_name: profile?.full_name || null,
       }).select().single()
       if (e2) throw e2
@@ -143,12 +150,12 @@ export default function NewOutgoing() {
       toast(`تم حفظ واعتماد ${no as string}`)
       clearCache()
       if (mode === 'print') { printDocOf(no as string, 'approved'); return }
-      navigate('/outgoing')
+      navigate(type === 'in' ? '/incoming' : '/outgoing')
     } catch (e) {
       if (isNetworkError(e)) {
         enqueueDoc(payload)
         toast('النت قاطع — الحركة اتسجلت على الجهاز وهتترفع أول ما يرجع')
-        navigate('/outgoing')
+        navigate(type === 'in' ? '/incoming' : '/outgoing')
       } else {
         toast((e as { message?: string })?.message || 'تعذر الحفظ', 'err')
       }
@@ -171,12 +178,12 @@ export default function NewOutgoing() {
   const printDocOf = (docNo: string, status: 'draft' | 'approved') => {
     const draft = {
       doc_no: docNo,
-      doc_type: 'out',
+      doc_type: type,
       doc_date: date,
       status,
       notes: notes || null,
-      production_sections: sections.find((x) => x.id === sectionId) || null,
-      suppliers: null,
+      production_sections: type === 'out' ? (sections.find((x) => x.id === sectionId) || null) : null,
+      suppliers: type === 'in' ? (suppliers.find((x) => x.id === supplierId) || null) : null,
       reason: null,
       document_lines: lines.map((l, i) => ({
         qty: l.qty, position: i, counted_qty: null, line_kind: 'normal',
@@ -194,8 +201,8 @@ export default function NewOutgoing() {
       {/* ===== الشريط الثابت ===== */}
       <div className="shrink-0 space-y-3 pb-3 no-print">
         <div className="flex items-center gap-2">
-          <button className="btn-ghost !min-h-[40px] !px-2" onClick={() => navigate('/outgoing')} aria-label="رجوع"><ArrowRight size={18} /></button>
-          <h1 className="text-xl font-extrabold text-brand-800 dark:text-cream-100">صادر جديد</h1>
+          <button className="btn-ghost !min-h-[40px] !px-2" onClick={() => navigate(type === 'in' ? '/incoming' : '/outgoing')} aria-label="رجوع"><ArrowRight size={18} /></button>
+          <h1 className="text-xl font-extrabold text-brand-800 dark:text-cream-100">{type === 'in' ? 'وارد جديد' : 'صادر جديد'}</h1>
           <span className="text-sm text-brand-700/60 dark:text-cream-300/60 num">{lines.length} صنف · {fmtQty(totalQty)}</span>
         </div>
 
@@ -205,8 +212,10 @@ export default function NewOutgoing() {
             <input type="date" className="input w-full" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
           <div>
-            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">القسم / خط الإنتاج *</span>
-            <Select value={sectionId} onChange={setSectionId} options={sectionOptions} placeholder="اختر القسم" />
+            <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">{type === 'in' ? 'المورد *' : 'القسم / خط الإنتاج *'}</span>
+            {type === 'in'
+              ? <Select value={supplierId} onChange={setSupplierId} options={suppliers.map((x) => ({ value: x.id, label: x.name }))} placeholder="اختر المورد" />
+              : <Select value={sectionId} onChange={setSectionId} options={sectionOptions} placeholder="اختر القسم" />}
           </div>
           <label className="block">
             <span className="text-[11px] font-bold text-brand-700/70 dark:text-cream-300/70">ملاحظات</span>
@@ -224,7 +233,7 @@ export default function NewOutgoing() {
             <Select value={stockFilter} onChange={(v) => setStockFilter(v as 'all' | 'in' | 'out')}
               options={[{ value: 'all', label: 'الكل' }, { value: 'in', label: 'رصيد' }, { value: 'out', label: 'بدون رصيد' }]} />
           </div>
-          <button className="btn-ghost !min-h-[44px]" onClick={exportExcel} disabled={!can('outgoing', 'export')}><Download size={18} /> إكسل</button>
+          <button className="btn-ghost !min-h-[44px]" onClick={exportExcel} disabled={!can(type === 'in' ? 'incoming' : 'outgoing', 'export')}><Download size={18} /> إكسل</button>
           <button className="btn-ghost !min-h-[44px]" onClick={() => save('print')} disabled={busy}>
             <Printer size={18} /> حفظ وطباعة
           </button>

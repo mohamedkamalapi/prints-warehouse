@@ -146,8 +146,8 @@ export default function DocsPage({ docTypes, title, subtitle, screen }: Props) {
       <PageHeader title={title} subtitle={`${subtitle} · ${total}`} actions={
         <>
           {can(screen, 'export') && <button className="btn bg-brand-600 text-white hover:bg-brand-700" onClick={exportExcel}><Download size={18} /> Excel</button>}
-          {can(screen, 'add') && (docTypes.length === 1 && docTypes[0] === 'out'
-            ? <button className="btn-primary" onClick={() => navigate('/outgoing/new')}><Plus size={18} /> صادر جديد</button>
+          {can(screen, 'add') && (docTypes.length === 1 && (docTypes[0] === 'out' || docTypes[0] === 'in')
+            ? <button className="btn-primary" onClick={() => navigate(docTypes[0] === 'in' ? '/incoming/new' : '/outgoing/new')}><Plus size={18} /> {docTypes[0] === 'in' ? 'وارد جديد' : 'صادر جديد'}</button>
             : <button className="btn-primary" onClick={openNew}><Plus size={18} /> حركة جديدة</button>)}
         </>
       } />
