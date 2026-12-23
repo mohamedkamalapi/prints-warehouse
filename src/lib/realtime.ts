@@ -11,6 +11,7 @@ const TABLES = [
 let started = false
 /* eslint-disable @typescript-eslint/no-explicit-any */
 let chan: any = null
+let timer: ReturnType<typeof setTimeout> | null = null
 
 export function startRealtime() {
   if (started) return
@@ -19,9 +20,14 @@ export function startRealtime() {
     chan = supabase.channel('prints-live')
     for (const table of TABLES) {
       chan.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
-        clearCache()
-        window.dispatchEvent(new Event('app:remote-change'))
-        window.dispatchEvent(new Event('app:refresh'))
+        // تجميع التغييرات المتتابعة في تحديث واحد بدل ما نرسم الشاشة عشرين مرة
+        if (timer) clearTimeout(timer)
+        timer = setTimeout(() => {
+          timer = null
+          clearCache()
+          window.dispatchEvent(new Event('app:remote-change'))
+          window.dispatchEvent(new Event('app:refresh'))
+        }, 700)
       })
     }
     chan.subscribe()
