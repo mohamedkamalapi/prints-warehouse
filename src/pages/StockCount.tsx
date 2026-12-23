@@ -81,7 +81,7 @@ export default function StockCount() {
     ? rows.filter((r) => (diffOf(r) ?? 0) > 0)
     : diffTab === 'down'
       ? rows.filter((r) => (diffOf(r) ?? 0) < 0)
-      : rows.filter((r) => diffOf(r) !== null && diffOf(r) !== 0)
+      : rows
 
   const newCount = () => {
     setCounts({})
