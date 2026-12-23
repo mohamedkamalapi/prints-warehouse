@@ -153,7 +153,9 @@ export default function Dashboard() {
   const canAdd = can('incoming', 'add') || can('outgoing', 'add')
 
   return (
-    <div>
+    <div className="flex flex-col h-[calc(100dvh-176px)] lg:h-[calc(100dvh-136px)]">
+      {/* ===== المثبّت فوق: العنوان + الفترة + كروت الأصناف ===== */}
+      <div className="shrink-0">
       <PageHeader
         title={`أهلاً أستاذ ${profile?.full_name || ''}`}
         actions={
@@ -204,6 +206,10 @@ export default function Dashboard() {
         </div>
       </div>
 
+      </div>
+
+      {/* ===== اللي بيتحرك: كل اللي تحت الكروت ===== */}
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain -mx-1 px-1">
       {/* ===== 3 cards ===== */}
       <div className="grid md:grid-cols-3 gap-3 md:gap-4 mb-4">
         <Card>
@@ -346,6 +352,7 @@ export default function Dashboard() {
         </Card>
       </div>
 
+      </div>
     </div>
   )
 }

@@ -159,7 +159,20 @@ export default function DocumentForm({ open, docType, initial, onClose, onSaved 
     if (err) { toast(err, 'err'); return }
     setBusy(true)
     try {
-      if (initial?.id) {
+      if (initial?.id && initial.status === 'approved') {
+        // تعديل على فاتورة معتمدة: بنطبّق فرق الرصيد بس بنفس رقم المستند
+        const { error } = await supabase.from('documents').update({
+          doc_date: date, supplier_id: supplierId || null, section_id: sectionId || null,
+          work_order: workOrder || null, receiver: receiver || null, original_doc_no: originalDoc || null,
+          reason: reason || null, notes: notes || null, updated_at: new Date().toISOString(),
+        }).eq('id', initial.id)
+        if (error) throw error
+        const { error: eEdit } = await supabase.rpc('edit_document', {
+          p_id: initial.id,
+          p_lines: effectiveLines().map((l) => ({ item_id: l.item_id, qty: num(l.qty), line_kind: l.line_kind })),
+        })
+        if (eEdit) throw eEdit
+      } else if (initial?.id) {
         await supabase.from('document_lines').delete().eq('document_id', initial.id)
         const { error } = await supabase.from('documents').update({
           doc_date: date, supplier_id: supplierId || null, section_id: sectionId || null,
