@@ -187,29 +187,29 @@ export default function StockCount() {
         <div className="grid grid-cols-3 gap-2">
           <button onClick={() => setDiffTab('all')}
             className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
-              diffTab === 'all' ? 'border-gold bg-gold-soft shadow-sm' : 'border-cream-300 bg-white hover:bg-cream-50 dark:border-[#24382c] dark:bg-[#132019]')}>
-            <span className="block text-[12px] font-bold text-brand-900/70 dark:text-cream-300/70">الفرق</span>
+              diffTab === 'all' ? 'border-gold bg-gold-soft shadow-sm' : 'border-cream-300 bg-gold-soft/60 hover:bg-gold-soft dark:border-[#3a3320] dark:bg-gold-soft/70')}>
+            <span className="block text-[12px] font-bold text-brand-900/80">الفرق</span>
             <span className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[26px] leading-none font-extrabold num text-brand-900 dark:text-cream-100">{diffs.length}</span>
-              <span className="text-[15px] font-bold num text-brand-800/80 dark:text-cream-200/80">{fmtQty(net)}</span>
+              <span className="text-[26px] leading-none font-extrabold num text-brand-900">{diffs.length}</span>
+              <span className="text-[15px] font-bold num text-brand-900/80">{fmtQty(net)}</span>
             </span>
           </button>
           <button onClick={() => setDiffTab('up')}
             className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
-              diffTab === 'up' ? 'border-emerald-500 bg-emerald-100 shadow-sm' : 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30')}>
-            <span className="block text-[12px] font-bold text-emerald-800/80 dark:text-emerald-300/80">زيادة</span>
+              diffTab === 'up' ? 'border-emerald-500 bg-emerald-100 shadow-sm' : 'border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-100/80')}>
+            <span className="block text-[12px] font-bold text-emerald-900/80">زيادة</span>
             <span className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[26px] leading-none font-extrabold num text-emerald-800 dark:text-emerald-300">{increases}</span>
-              <span className="text-[15px] font-bold num text-emerald-700 dark:text-emerald-400">{fmtQty(upQty)}</span>
+              <span className="text-[26px] leading-none font-extrabold num text-emerald-900">{increases}</span>
+              <span className="text-[15px] font-bold num text-emerald-800">{fmtQty(upQty)}</span>
             </span>
           </button>
           <button onClick={() => setDiffTab('down')}
             className={cx('rounded-bento border px-4 py-2.5 text-right transition-colors',
-              diffTab === 'down' ? 'border-red-500 bg-red-100 shadow-sm' : 'border-red-200 bg-red-50/60 hover:bg-red-50 dark:border-red-900 dark:bg-red-950/30')}>
-            <span className="block text-[12px] font-bold text-red-700/80 dark:text-red-300/80">ناقص</span>
+              diffTab === 'down' ? 'border-red-500 bg-red-100 shadow-sm' : 'border-red-200 bg-red-50/70 hover:bg-red-100 dark:border-red-900 dark:bg-red-100/80')}>
+            <span className="block text-[12px] font-bold text-red-800/80">ناقص</span>
             <span className="mt-0.5 flex items-baseline gap-2">
-              <span className="text-[26px] leading-none font-extrabold num text-red-700 dark:text-red-300">{decreases}</span>
-              <span className="text-[15px] font-bold num text-red-600 dark:text-red-400">{fmtQty(downQty)}</span>
+              <span className="text-[26px] leading-none font-extrabold num text-red-800">{decreases}</span>
+              <span className="text-[15px] font-bold num text-red-700">{fmtQty(downQty)}</span>
             </span>
           </button>
         </div>
@@ -222,9 +222,9 @@ export default function StockCount() {
             <tr className="text-right text-[12px] text-brand-800/80 dark:text-cream-200/80">
               <th className="px-3 py-2 font-bold">الكود</th>
               <th className="px-3 py-2 font-bold">الصنف</th>
-              <th className="px-3 py-2 font-bold">الوحدة</th>
               <th className="px-2 py-2 font-bold text-center">رصيد النظام</th>
               <th className="px-2 py-2 font-bold text-center w-[130px]">الكمية الفعلية</th>
+              <th className="px-3 py-2 font-bold">الوحدة</th>
               <th className="px-2 py-2 font-bold text-center w-[90px]">الفرق</th>
             </tr>
           </thead>
@@ -238,7 +238,6 @@ export default function StockCount() {
                   d === null ? '' : d > 0 ? 'bg-emerald-50/60 dark:bg-emerald-950/20' : d < 0 ? 'bg-red-50/60 dark:bg-red-950/20' : '')}>
                   <td className="px-3 py-1.5 num text-brand-800/80 dark:text-cream-200/80 whitespace-nowrap">{r.item.code}</td>
                   <td className="px-3 py-1.5 font-semibold">{r.item.name}</td>
-                  <td className="px-3 py-1.5 text-xs text-brand-700/70 dark:text-cream-300/70">{r.item.units?.name || '—'}</td>
                   <td className="px-2 py-1.5 text-center">
                     <span className={cx('inline-block rounded-full px-2 py-0.5 text-sm font-extrabold num',
                       r.system <= 0 ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300')}>
@@ -253,6 +252,7 @@ export default function StockCount() {
                       {filled && <Check size={16} className="text-emerald-600 shrink-0" />}
                     </div>
                   </td>
+                  <td className="px-3 py-1.5 text-xs text-brand-700/70 dark:text-cream-300/70">{r.item.units?.name || '—'}</td>
                   <td className={cx('px-2 py-1.5 text-center text-sm font-bold num',
                     d === null ? 'text-brand-700/30' : d > 0 ? 'text-emerald-700' : d < 0 ? 'text-red-600' : 'text-brand-700/40')}>
                     {d === null ? '—' : (d > 0 ? '+' : '') + fmtQty(d)}
