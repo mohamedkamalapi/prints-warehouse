@@ -57,7 +57,7 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
         cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
         cached('sections', 300000, async () => (await supabase.from('production_sections').select('*').eq('is_active', true).order('name')).data),
         cached('suppliers', 300000, async () => (await supabase.from('suppliers').select('*').eq('is_active', true).order('name')).data),
-        cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('sort_order')).data),
+        cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('name')).data),
       ])
       if (!alive) return
       setItems(((it as Item[]) || []).filter((i) => i.is_active !== false))

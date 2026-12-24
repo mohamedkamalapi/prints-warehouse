@@ -28,7 +28,7 @@ export function NewCategoryButton({ cats, onAdded, onError }: {
       return
     }
     setBusy(false)
-    clearCache()
+    clearCache('cats')
     onAdded(data as Category)
     setOpen(false)
     setName('')

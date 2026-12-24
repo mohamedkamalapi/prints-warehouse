@@ -52,7 +52,7 @@ export default function Inventory() {
       useCache ? Promise.resolve({ data: null, count: 0 }) : iq,
       cached('stock', 120000, async () => (await supabase.from('item_stock').select('*')).data),
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
-      cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('sort_order')).data),
+      cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('name')).data),
     ])
     // من غير بحث/تصنيف: بناخد من الكاش المحمّل بعد الدخول (فوري)، وإلا بنسأل السيرفر
     let rows = (it.data as Item[]) || []
