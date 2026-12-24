@@ -8,6 +8,7 @@ import { useRefreshSignal } from '../lib/useRefresh'
 import { useAuth } from '../context/AuthContext'
 import { Card, EmptyState, Field, Loading, Modal, PageHeader, SearchBox, useToast } from '../components/ui'
 import { Select } from '../components/Select'
+import { NewCategoryButton } from '../components/NewCategory'
 import { printArea } from '../lib/print'
 import { cx, fmtQty, num } from '../lib/utils'
 import type { Category, Item, ItemStock, Unit } from '../lib/types'
@@ -305,6 +306,8 @@ export default function Inventory() {
                 <option value="">—</option>
                 {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
+              <NewCategoryButton cats={cats} onError={(m) => toast('تعذر إضافة الفئة: ' + m, 'err')}
+                onAdded={(c) => { setCats((prev) => [...prev, c]); setForm((f) => ({ ...f, category_id: c.id })); toast('تمت إضافة الفئة: ' + c.name) }} />
             </Field>
             <Field label="حد الطلب"><input type="number" className="input" value={form.min_qty} onChange={(e) => setForm({ ...form, min_qty: e.target.value })} /></Field>
           </div>
