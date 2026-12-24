@@ -407,11 +407,12 @@ export default function NewOutgoing({ type = 'out' }: { type?: 'out' | 'in' }) {
           <div className="grid grid-cols-2 gap-2">
             <div><span className="text-[11px] font-bold text-brand-700/70">التصنيف</span>
               <Select value={ni.category_id} onChange={(v) => setNi({ ...ni, category_id: v })} options={cats.map((c) => ({ value: c.id, label: c.name }))} />
-              <NewCategoryButton cats={cats} onError={(m) => toast('تعذر إضافة الفئة: ' + m, 'err')}
-                onAdded={(c) => { setCats((prev) => [...prev, c]); setNi((f) => ({ ...f, category_id: c.id })); toast('تمت إضافة الفئة: ' + c.name) }} /></div>
+</div>
             <div><span className="text-[11px] font-bold text-brand-700/70">الوحدة</span>
               <Select value={ni.unit_id} onChange={(v) => setNi({ ...ni, unit_id: v })} options={units.map((u) => ({ value: u.id, label: u.name }))} /></div>
           </div>
+          <NewCategoryButton cats={cats} onError={(m) => toast('تعذر إضافة الفئة: ' + m, 'err')}
+            onAdded={(c) => { setCats((prev) => [...prev, c]); setNi((f) => ({ ...f, category_id: c.id })); toast('تمت إضافة الفئة: ' + c.name) }} />
           <label className="block"><span className="text-[11px] font-bold text-brand-700/70">حد الطلب</span>
             <input className="input w-full num" value={ni.min_qty} onChange={(e) => setNi({ ...ni, min_qty: e.target.value })} /></label>
           <div className="flex justify-end gap-2 pt-1">

@@ -306,11 +306,11 @@ export default function Inventory() {
                 <option value="">—</option>
                 {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
-              <NewCategoryButton cats={cats} onError={(m) => toast('تعذر إضافة الفئة: ' + m, 'err')}
-                onAdded={(c) => { setCats((prev) => [...prev, c]); setForm((f) => ({ ...f, category_id: c.id })); toast('تمت إضافة الفئة: ' + c.name) }} />
             </Field>
             <Field label="حد الطلب"><input type="number" className="input" value={form.min_qty} onChange={(e) => setForm({ ...form, min_qty: e.target.value })} /></Field>
           </div>
+          <NewCategoryButton cats={cats} onError={(m) => toast('تعذر إضافة الفئة: ' + m, 'err')}
+            onAdded={(c) => { setCats((prev) => [...prev, c]); setForm((f) => ({ ...f, category_id: c.id })); toast('تمت إضافة الفئة: ' + c.name) }} />
           <Field label="ملاحظات"><textarea className="input !min-h-[80px] py-3" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} /></Field>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} className="w-5 h-5 accent-[#0F5132]" />
