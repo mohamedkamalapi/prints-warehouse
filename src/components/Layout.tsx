@@ -285,6 +285,7 @@ export function Layout({ children }: { children: ReactNode }) {
                   {netLabel || 'متزامن'}
                 </span>
               </span>
+              <span className="text-[11px] font-bold text-brand-700/60 dark:text-cream-200/50 num leading-tight">v{APP_VERSION}</span>
               <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
                 className="relative inline-grid place-items-center w-7 h-7 rounded-full text-brand-700 hover:bg-cream-200 dark:text-cream-200 dark:hover:bg-[#1b2a22] shrink-0">
                 <RefreshCw size={15} className={refreshed ? 'animate-spin' : ''} />

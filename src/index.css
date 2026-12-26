@@ -63,6 +63,7 @@
 .ps-body .chip { border: 1px solid #d8d2c2; }
 .ps-body input { border: 0 !important; padding: 0 !important; min-height: 0 !important; }
 .ps-foot { margin-top: 18px; padding-top: 10px; border-top: 1px solid #d8d2c2; font-size: 11px; color: #5c6f61; }
+.pa-count { align-self: center; font-size: 13px; font-weight: 700; color: #0F5132; background: #EAF3EE; border: 1px solid #C9E0D3; border-radius: 10px; padding: 8px 14px; }
 .print-actions { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; justify-content: center; padding: 12px; background: #fff; border-top: 1px solid #e3ded0; z-index: 81; }
 .pa-print, .pa-cancel { min-height: 48px; padding: 0 30px; border-radius: 16px; font-weight: 700; font-size: 15px; cursor: pointer; }
 .pa-print { background: #0F5132; color: #fff; }
@@ -86,5 +87,13 @@
 
   /* احتياطي لو الطباعة اتنادت من غير الدالة */
   .print-area { box-shadow: none !important; }
-  @page { margin: 12mm; }
+
+  /* الجداول العريضة تفضل جوه الورقة: أعمدة تتقسم بالتساوي والنص يلتف */
+  body.print-mode .print-sheet table { width: 100% !important; table-layout: fixed !important; font-size: 9.5px !important; }
+  body.print-mode .print-sheet th,
+  body.print-mode .print-sheet td { padding: 3px 2px !important; white-space: normal !important; word-break: break-word !important; overflow-wrap: anywhere !important; font-size: 9.5px !important; }
+  body.print-mode .print-sheet th { font-size: 9px !important; }
+  body.print-mode .print-sheet img { max-width: 100% !important; }
+
+  @page { size: A4; margin: 8mm; }
 }

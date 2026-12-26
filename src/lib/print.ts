@@ -86,6 +86,9 @@ export function printArea(docTitle?: string) {
   // ===== أزرار المعاينة =====
   const actions = document.createElement('div')
   actions.className = 'print-actions'
+  const pageInfo = document.createElement('span')
+  pageInfo.className = 'pa-count'
+  actions.appendChild(pageInfo)
   const printBtn = document.createElement('button')
   printBtn.className = 'pa-print'
   printBtn.textContent = 'طباعة'
@@ -100,6 +103,11 @@ export function printArea(docTitle?: string) {
   overlay.append(sheet, actions)
   document.body.appendChild(overlay)
   document.body.classList.add('print-preview')
+
+  /* عدد الورقات المتوقع: ارتفاع الورقة على نسبة A4 */
+  const A4 = 297 / 210
+  const pages = Math.max(1, Math.ceil(sheet.scrollHeight / (Math.max(sheet.clientWidth, 1) * A4)))
+  pageInfo.textContent = 'عدد الورقات: ' + pages
 
   const close = () => {
     document.body.classList.remove('print-mode')
@@ -120,40 +128,44 @@ export function printArea(docTitle?: string) {
     setTimeout(() => { if (document.body.classList.contains('print-mode')) close() }, 60000)
   }
 
-  // تنزيل نفس الورقة كملف PDF
+  // تنزيل نفس الورقة كملف PDF — بيتقطّع شرايح عشان مايتعلقش على الجداول الطويلة
   const doPdf = async () => {
     const label = pdfBtn.textContent
     pdfBtn.disabled = true
     pdfBtn.textContent = 'جارٍ التحضير...'
+    const SLICE = 1200 /* بكسل لكل شريحة = ورقة تقريبًا */
     try {
       const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
         import('html2canvas'),
         import('jspdf'),
       ])
-      const canvas = await html2canvas(sheet, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false })
-      const img = canvas.toDataURL('image/jpeg', 0.95)
+      const totalH = Math.max(sheet.scrollHeight, 1)
+      const slices = Math.max(1, Math.ceil(totalH / SLICE))
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
       const pageW = pdf.internal.pageSize.getWidth()
       const pageH = pdf.internal.pageSize.getHeight()
-      const imgW = pageW
-      const imgH = (canvas.height * imgW) / canvas.width
-      let remaining = imgH
-      let offset = 0
-      pdf.addImage(img, 'JPEG', 0, 0, imgW, imgH)
-      remaining -= pageH
-      while (remaining > 0.5) {
-        offset -= pageH
-        pdf.addPage()
-        pdf.addImage(img, 'JPEG', 0, offset, imgW, imgH)
-        remaining -= pageH
+
+      for (let i = 0; i < slices; i++) {
+        pdfBtn.textContent = 'جارٍ التحضير... ' + (i + 1) + '/' + slices
+        const h = Math.min(SLICE, totalH - i * SLICE)
+        const canvas = await html2canvas(sheet, {
+          scale: 1.5, backgroundColor: '#ffffff', useCORS: true, logging: false,
+          y: i * SLICE, height: h, windowHeight: h + 40,
+        } as never)
+        const img = canvas.toDataURL('image/jpeg', 0.92)
+        const imgW = pageW
+        const imgH = (canvas.height * imgW) / canvas.width
+        if (i > 0) pdf.addPage()
+        pdf.addImage(img, 'JPEG', 0, 0, imgW, Math.min(imgH, pageH))
       }
+
       const d = new Date()
       const stamp = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
       pdf.save('مخزن-المطبوعات-' + title + '-' + stamp + '.pdf')
     } catch (err) {
       console.error(err)
       pdfBtn.textContent = 'تعذر إنشاء PDF'
-      setTimeout(() => { pdfBtn.textContent = label || 'PDF'; pdfBtn.disabled = false }, 2000)
+      setTimeout(() => { pdfBtn.textContent = label || 'PDF'; pdfBtn.disabled = false }, 2500)
       return
     }
     pdfBtn.textContent = label || 'PDF'

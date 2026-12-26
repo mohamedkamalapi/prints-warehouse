@@ -9,13 +9,8 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { updateViaCache: 'none' })
       .then((reg) => reg.update()).catch(() => { /* تجاهل */ })
-    // لما تتنزّل نسخة جديدة من خدمة العمل، نعيد التحميل مرة واحدة عشان الصفحة تبقى على آخر بناء
-    let reloaded = false
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (reloaded) return
-      reloaded = true
-      location.reload()
-    })
+    // ملاحظة: مفيش إعادة تحميل تلقائية عند تغيير خدمة العمل — الريفريش بيحدّث البيانات في مكانها
+    // وإعادة التحميل بتعمل وميض يقفل الشاشة على المستخدم.
   })
 }
 
