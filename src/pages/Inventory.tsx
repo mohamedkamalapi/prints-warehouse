@@ -98,10 +98,21 @@ export default function Inventory() {
     })
   }, [items, q, cat, stockFilter, stock])
 
+  /* كود الصنف بيتولد تلقائي — مفيش داعي المستخدم يكتبه */
+  const genItemCode = async () => {
+    const { data } = await supabase.from('items').select('code').order('code', { ascending: false }).limit(50)
+    const max = ((data as { code: string }[]) || []).reduce((a, r) => {
+      const m = /^P-(\d+)$/.exec(r.code || '')
+      return m ? Math.max(a, Number(m[1])) : a
+    }, 1000)
+    return `P-${max + 1}`
+  }
+
   const openNew = () => {
     setEditing(null)
     setForm({ code: '', name: '', barcode: '', category_id: cats[0]?.id || '', unit_id: units[0]?.id || '', min_qty: '0', notes: '', is_active: true, qty: '' })
     setOpen(true)
+    genItemCode().then((c) => setForm((f) => (f.code ? f : { ...f, code: c })))
   }
 
   const openEdit = (i: Item) => {
@@ -115,17 +126,23 @@ export default function Inventory() {
   }
 
   const save = async () => {
-    if (!form.code.trim() || !form.name.trim()) { toast('الكود والاسم مطلوبان', 'err'); return }
+    if (!form.name.trim()) { toast('اكتب اسم الصنف الأول', 'err'); return }
     setSaving(true)
     const payload = {
-      code: form.code.trim(), name: form.name.trim(), barcode: form.barcode.trim() || null,
+      code: form.code.trim() || await genItemCode(), name: form.name.trim(), barcode: form.barcode.trim() || null,
       category_id: form.category_id || null, unit_id: form.unit_id || null,
       min_qty: num(form.min_qty), notes: form.notes || null, is_active: form.is_active,
     }
-    const { error } = editing
+    let res = editing
       ? await supabase.from('items').update(payload).eq('id', editing.id)
       : await supabase.from('items').insert(payload)
-    if (error) { setSaving(false); toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل' : 'تعذر الحفظ: ' + error.message, 'err'); return }
+    // الكود اللي كان ظاهر ممكن يكون قديم لو حد ضاف صنف في نفس الوقت — نجرب كود جديد مرة واحدة
+    if (res.error && !editing && res.error.message.includes('duplicate')) {
+      payload.code = await genItemCode()
+      res = await supabase.from('items').insert(payload)
+    }
+    const { error } = res
+    if (error) { setSaving(false); toast(error.message.includes('duplicate') ? 'الكود مستخدم بالفعل — جرّب تاني' : 'تعذر الحفظ: ' + error.message, 'err'); return }
     if (editing && form.qty !== '' && Number(form.qty) !== num(stock[editing.id])) {
       const { error: qErr } = await supabase.rpc('set_item_qty', { p_id: editing.id, p_qty: Number(form.qty) })
       if (qErr) { setSaving(false); toast('تم حفظ البيانات لكن تعذر تعديل الرصيد: ' + qErr.message, 'err'); load(); return }
@@ -276,9 +293,9 @@ export default function Inventory() {
       <Modal open={open} onClose={() => setOpen(false)} title={editing ? 'تعديل صنف' : 'صنف جديد'}>
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="كود الصنف (النظام بيولّده) *">
-              <input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="P-1001" />
-              <p className="text-[11px] text-brand-700/60 mt-1">كود داخلي بيتولد تلقائي — مش الباركود</p>
+            <Field label="كود الصنف (بيتولد تلقائي)">
+              <input className="input" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} placeholder="بيتولد لوحده" />
+              <p className="text-[11px] text-brand-700/60 mt-1">مش لازم تكتبه — النظام بيولّده. ده كود داخلي مش الباركود</p>
             </Field>
             <Field label="الباركود (اختياري)">
               <input className="input font-mono" inputMode="numeric" value={form.barcode} onChange={(e) => setForm({ ...form, barcode: e.target.value })} placeholder="6221234567890" />
