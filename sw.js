@@ -1,5 +1,5 @@
 /* خدمة العمل دون اتصال — نظام مخزن المطبوعات */
-const VERSION = 'v1798288436181'
+const VERSION = 'v1798288523246'
 const CACHE = `prints-${VERSION}`
 const BASE = self.registration.scope
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png']
@@ -42,7 +42,26 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // الملفات: من الكاش فوراً مع تحديث في الخلفية
+  // ملفات الكود (JS/CSS): من الشبكة أولاً — عشان أي تحديث يوصل فورًا من غير ما الجهاز يفضل على نسخة قديمة
+  const isCode = /\.(js|css)$/.test(url.pathname)
+  if (isCode) {
+    event.respondWith((async () => {
+      try {
+        const fresh = await fetch(req, { cache: 'no-cache' })
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(CACHE)
+          cache.put(req, fresh.clone())
+        }
+        return fresh
+      } catch {
+        const cache = await caches.open(CACHE)
+        return (await cache.match(req)) || Response.error()
+      }
+    })())
+    return
+  }
+
+  // باقي الملفات (صور/خطوط): من الكاش فوراً مع تحديث في الخلفية
   event.respondWith((async () => {
     const cache = await caches.open(CACHE)
     const hit = await cache.match(req)
