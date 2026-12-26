@@ -18,6 +18,7 @@ import { clearCache } from '../lib/cache'
 import { startRealtime, stopRealtime } from '../lib/realtime'
 import { flushQueue, pendingCount, onQueueChange } from '../lib/offline'
 import { cx } from '../lib/utils'
+import { useToast } from './ui'
 
 const ICONS: Record<string, ReactNode> = {
   dashboard: <LayoutDashboard size={20} />,
@@ -39,6 +40,7 @@ const PATHS: Record<Screen, string> = {
 const NAV_KEY = 'prints_nav_open'
 
 export function Layout({ children }: { children: ReactNode }) {
+  const toast = useToast()
   const { profile, can, signOut } = useAuth()
   const { settings } = useSettings()
   const navigate = useNavigate()
@@ -130,6 +132,7 @@ export function Layout({ children }: { children: ReactNode }) {
   const [lastSync, setLastSync] = useState<string>(() => localStorage.getItem('prints_last_sync') || '')
   const [hasNew, setHasNew] = useState(false)
   const doRefresh = () => {
+    if (refreshed) return
     clearCache()
     window.dispatchEvent(new Event('app:refresh'))
     setRefreshed(true)
@@ -137,7 +140,11 @@ export function Layout({ children }: { children: ReactNode }) {
     const stamp = new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: 'numeric', minute: '2-digit' })
     localStorage.setItem('prints_last_sync', stamp)
     setLastSync(stamp)
-    setTimeout(() => setRefreshed(false), 900)
+    /* الأيقونة تلف لحد ما الشاشة تخلص تحميل، وبعدها تنبيه «تم التحديث» */
+    setTimeout(() => {
+      setRefreshed(false)
+      toast('تم التحديث')
+    }, 900)
   }
   // حالة الاتصال والطابور: غير متصل / متزامن — والرفع التلقائي أول ما النت يرجع
   const [online, setOnline] = useState<boolean>(typeof navigator === 'undefined' ? true : navigator.onLine)
@@ -265,32 +272,28 @@ export function Layout({ children }: { children: ReactNode }) {
           </button>
           <div className="min-w-0 flex-1 text-center">
             <p className="font-bold text-brand-800 dark:text-cream-100 truncate text-[15px] leading-tight">مخزن المطبوعات</p>
-            <div className="flex items-center justify-center gap-1.5 mt-0.5">
-              <p className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">
-                {todayLabel}
-              </p>
+            <div className="flex items-center justify-center gap-1.5 mt-0.5 flex-wrap">
+              <span className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">{todayLabel}</span>
+              {lastSync && (
+                <span className="text-[11px] font-semibold text-brand-700/70 dark:text-cream-200/60 num leading-tight">· آخر تحديث {lastSync}</span>
+              )}
+              <span className="inline-flex items-center gap-1 leading-tight">
+                <span className={cx('w-2 h-2 rounded-full',
+                  !online ? 'bg-amber-500' : syncing ? 'bg-amber-500 animate-pulse' : 'bg-emerald-500')} />
+                <span className={cx('text-[11px] font-bold',
+                  !online ? 'text-amber-700' : syncing ? 'text-brand-700' : 'text-emerald-700')}>
+                  {netLabel || 'متزامن'}
+                </span>
+              </span>
+              <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
+                className="relative inline-grid place-items-center w-7 h-7 rounded-full text-brand-700 hover:bg-cream-200 dark:text-cream-200 dark:hover:bg-[#1b2a22] shrink-0">
+                <RefreshCw size={15} className={refreshed ? 'animate-spin' : ''} />
+                {hasNew && !refreshed && (
+                  <span className="absolute top-0.5 end-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#132019]" />
+                )}
+              </button>
             </div>
           </div>
-          {netLabel && (
-            <span className={cx('shrink-0 rounded-full px-2 py-1 text-[11px] font-bold num',
-              !online ? 'bg-amber-100 text-amber-800' : syncing ? 'bg-cream-200 text-brand-700' : 'bg-emerald-50 text-emerald-700')}>
-              {netLabel}
-            </span>
-          )}
-          <span className="hidden sm:inline text-[11px] font-semibold text-brand-700/70 dark:text-cream-200/60 num shrink-0">
-            {lastSync ? `آخر تحديث ${lastSync}` : ''}
-          </span>
-          <button onClick={doRefresh} aria-label="تحديث" title="تحديث البيانات"
-            className="relative btn-ghost !min-h-[44px] !px-2.5 shrink-0" >
-            <RefreshCw size={18} className={refreshed ? 'animate-spin' : ''} />
-            {hasNew && !refreshed && (
-              <span className="absolute top-2 end-2 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-[#132019]" />
-            )}
-          </button>
-          <button onClick={toggleDark} className="btn-ghost !min-h-[44px] !px-2.5 shrink-0 hidden sm:inline-flex" aria-label="الوضع الداكن">
-            {dark ? <Sun size={17} /> : <Moon size={17} />}
-          </button>
-          <button onClick={() => setConfirmOut(true)} className="btn-ghost !min-h-[44px] !px-2.5 text-red-600 shrink-0 hidden sm:inline-flex" aria-label="خروج"><LogOut size={17} /></button>
         </div>
       </header>
 
