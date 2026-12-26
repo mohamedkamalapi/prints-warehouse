@@ -18,39 +18,23 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="/prints-warehouse/assets/index-DLikiEwT.js"></script>
-    <link rel="stylesheet" crossorigin href="/prints-warehouse/assets/index-CK9FKHwv.css">
+    <script type="module" crossorigin src="/prints-warehouse/assets/index-5qWlU1Qe.js"></script>
+    <link rel="stylesheet" crossorigin href="/prints-warehouse/assets/index-CRMCILBZ.css">
   </head>
   <body>
     <div id="root"></div>
     <script>
-      // حماية من الصفحة الفاضية: لو التطبيق ما اشتغلش (نسخة قديمة/كاش قديم) ننضّف الكاش والـSW ونعيد التحميل مرة واحدة
+      // حماية من الصفحة الفاضية: رسالة + زرار «إعادة المحاولة» — مفيش إعادة تحميل تلقائية خالص
       (function () {
-        var KEY = 'prints_boot_guard_v1'
-        function heal() {
+        function failed() {
           var r = document.getElementById('root')
-          if (r && r.childElementCount > 0) { try { sessionStorage.removeItem(KEY) } catch (e) {} return }
-          if (sessionStorage.getItem(KEY) === '2') {
-            document.body.innerHTML = '<div style="font-family:Almarai,sans-serif;direction:rtl;padding:40px 24px;text-align:center;color:#0F5132">' +
-              '<p style="font-size:18px;font-weight:700;margin-bottom:12px">تعذر تحميل التطبيق</p>' +
-              '<p style="font-size:14px;margin-bottom:20px">اقفل الصفحة وافتحها تاني.</p></div>'
-            return
-          }
-          try { sessionStorage.setItem(KEY, sessionStorage.getItem(KEY) === '1' ? '2' : '1') } catch (e) {}
-          try {
-            if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister() }) })
-          } catch (e) {}
-          try {
-            if (window.caches && caches.keys) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k) }) })
-          } catch (e) {}
-          var u = location.pathname + '?fresh=' + Date.now() + location.hash
-          setTimeout(function () { location.replace(u) }, 400)
+          if (r && r.childElementCount > 0) return
+          document.body.innerHTML = '<div style="font-family:Almarai,sans-serif;direction:rtl;padding:40px 24px;text-align:center;color:#0F5132">' +
+            '<p style="font-size:18px;font-weight:700;margin-bottom:12px">تعذر تحميل التطبيق</p>' +
+            '<p style="font-size:14px;margin-bottom:20px">اضغط الزر لإعادة المحاولة</p>' +
+            '<button onclick="location.reload()" style="font-family:Almarai,sans-serif;font-size:15px;font-weight:700;color:#fff;background:#0F5132;border:0;border-radius:12px;padding:12px 28px;cursor:pointer">إعادة المحاولة</button></div>'
         }
-        window.addEventListener('load', function () { setTimeout(heal, 1600) })
-        window.addEventListener('error', function (e) {
-          var t = e && e.target
-          if (t && t.tagName === 'SCRIPT') setTimeout(heal, 200)
-        }, true)
+        window.addEventListener('load', function () { setTimeout(failed, 8000) })
       })()
     </script>
   </body>
