@@ -1,0 +1,1 @@
+import{a as e}from"./index-CMwPmh2I.js";async function t(){return await e(()=>import(`./xlsx-DYM4ZLHr.js`),[])}export{t};
