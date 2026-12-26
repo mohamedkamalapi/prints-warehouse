@@ -77,7 +77,7 @@ export default function Dashboard() {
     const inQty = movs.filter((m) => m.movement_type === 'in' || m.movement_type === 'ret_production').reduce((a, m) => a + num(m.qty), 0)
     const outQty = Math.abs(movs.filter((m) => m.movement_type === 'out').reduce((a, m) => a + num(m.qty), 0))
     const retWaste = Math.abs(movs.filter((m) => m.movement_type === 'waste' || m.movement_type === 'ret_supplier').reduce((a, m) => a + num(m.qty), 0))
-    const below = items.filter((i) => i.is_active && num(stock[i.id]) <= num(i.min_qty)).length
+    const below = items.filter((i) => i.is_active && num(i.min_qty) > 0 && num(stock[i.id]) <= num(i.min_qty)).length
     return { inQty, outQty, retWaste, below, itemsCount: items.filter((i) => i.is_active).length }
   }, [movs, items, stock])
 

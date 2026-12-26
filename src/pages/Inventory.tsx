@@ -54,8 +54,22 @@ export default function Inventory() {
       cached('cats', 300000, async () => (await supabase.from('categories').select('*').eq('is_active', true).order('sort_order')).data),
       cached('units', 300000, async () => (await supabase.from('units').select('*').eq('is_active', true).order('name')).data),
     ])
+    const map: Record<string, number> = {}
+    for (const s of (st as unknown as ItemStock[]) || []) map[s.item_id] = num(s.qty)
+    setStock(map)
+
+    /* فلتر الرصيد بيتطبق على كل الأصناف قبل التقسيم لصفحات — عشان العدد يطابق اللي في القايمة */
+    const byStock = (i: Item) => {
+      const qty = map[i.id] ?? 0
+      if (i.is_active === false) return false
+      if (stockFilter === 'in') return qty > 0
+      if (stockFilter === 'out') return qty <= 0
+      if (stockFilter === 'below') return num(i.min_qty) > 0 && qty <= num(i.min_qty)
+      return true
+    }
+
     // من غير بحث/تصنيف: بناخد من الكاش المحمّل بعد الدخول (فوري)، وإلا بنسأل السيرفر
-    let rows = (it.data as Item[]) || []
+    let rows = ((it.data as Item[]) || []).filter(byStock)
     let count = it.count ?? rows.length
     const all = (await cached('items', 120000, async () => (await supabase.from('items').select('*, categories(name), units(name)').order('code')).data)) as Item[] | null
     if (all && all.length) {
@@ -66,14 +80,12 @@ export default function Inventory() {
         list = list.filter((i) => (i.name || '').toLowerCase().includes(t) || (i.code || '').toLowerCase().includes(t) || (i.barcode || '').toLowerCase().includes(t))
       }
       if (cat) list = list.filter((i) => i.category_id === cat)
+      list = list.filter(byStock)
       rows = list.slice(0, until + 1)
       count = list.length
     }
     setItems(rows)
     setTotal(count)
-    const map: Record<string, number> = {}
-    for (const s of (st as unknown as ItemStock[]) || []) map[s.item_id] = num(s.qty)
-    setStock(map)
     setCats((ct as unknown as Category[]) || [])
     setUnits((un as unknown as Unit[]) || [])
     setLoading(false)
@@ -86,17 +98,10 @@ export default function Inventory() {
     firstRun.current = false
     const t = setTimeout(() => { setPagesLoaded(1); load(1) }, delay)
     return () => clearTimeout(t)
-  }, [q, cat, refreshN])
+  }, [q, cat, stockFilter, refreshN])
 
-  const filtered = useMemo(() => {
-    return items.filter((i) => {
-      const qty = num(stock[i.id])
-      if (stockFilter === 'in' && qty <= 0) return false
-      if (stockFilter === 'out' && qty > 0) return false
-      if (stockFilter === 'below' && !(qty <= num(i.min_qty))) return false
-      return true
-    })
-  }, [items, q, cat, stockFilter, stock])
+  /* الفلترة (بحث/تصنيف/رصيد) بقت جوه التحميل — هنا بس نعرض اللي اتحمّل */
+  const filtered = useMemo(() => items, [items])
 
   /* كود الصنف بيتولد تلقائي — مفيش داعي المستخدم يكتبه */
   const genItemCode = async () => {
