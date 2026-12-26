@@ -273,9 +273,9 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="min-w-0 flex-1 text-center">
             <p className="font-bold text-brand-800 dark:text-cream-100 truncate text-[15px] leading-tight">مخزن المطبوعات</p>
             <div className="flex items-center justify-center gap-1.5 mt-0.5 flex-wrap">
-              <span className="text-[11px] font-semibold text-brand-700 dark:text-cream-200/85 truncate leading-tight">{todayLabel}</span>
+              <span className="text-[11px] font-semibold text-brand-700/80 dark:text-cream-200/70 truncate leading-tight">{todayLabel}</span>
               {lastSync && (
-                <span className="text-[11px] font-semibold text-brand-700/70 dark:text-cream-200/60 num leading-tight">· آخر تحديث {lastSync}</span>
+                <span className="text-[12px] font-extrabold text-brand-900 dark:text-cream-100 num leading-tight">· آخر تحديث {lastSync}</span>
               )}
               <span className="inline-flex items-center gap-1 leading-tight">
                 <span className={cx('w-2 h-2 rounded-full',
