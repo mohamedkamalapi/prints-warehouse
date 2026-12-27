@@ -1,6 +1,6 @@
 /* خدمة العمل: كاش كامل + network-first للصفحة والكود + cache-first للصور والخطوط
    يعني التحديث بيوصل لوحده أول فتحة، والبرنامج بيفتح من غير نت. */
-const VERSION = 'v1798366602442'
+const VERSION = 'v1798366700050'
 const CACHE = `prints-${VERSION}`
 const BASE = self.registration.scope
 const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png']
@@ -9,6 +9,15 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
     await Promise.all(SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)))
+    /* نجهّز كمان ملفات البناء الحالية (JS/CSS) عشان أول فتحة من غير نت تشتغل */
+    try {
+      const res = await fetch(BASE + 'index.html', { cache: 'reload' })
+      if (res && res.ok) {
+        const html = await res.text()
+        const urls = Array.from(new Set((html.match(/\/assets\/[A-Za-z0-9._-]+\.(?:js|css)/g) || [])))
+        await Promise.all(urls.map((u) => cache.add(new Request(new URL(u, BASE).toString(), { cache: 'reload' })).catch(() => null)))
+      }
+    } catch (e) { /* تجاهل */ }
     self.skipWaiting()
   })())
 })
