@@ -1,25 +1,70 @@
-/* مفتاح تنظيف (kill-switch): بيمسح كل الكاشات، بيلغي تسجيل نفسه، وبيعيد تحميل أي تاب مفتوح مرة واحدة.
-   بعد كده مفيش service worker خالص — الصفحة بتيجي من الشبكة على طول، فأي تحديث بيوصل أول فتحة. */
+/* خدمة العمل: كاش كامل + network-first للصفحة والكود + cache-first للصور والخطوط
+   يعني التحديث بيوصل لوحده أول فتحة، والبرنامج بيفتح من غير نت. */
+const VERSION = 'v1798366602442'
+const CACHE = `prints-${VERSION}`
+const BASE = self.registration.scope
+const SHELL = [BASE, BASE + 'index.html', BASE + 'manifest.webmanifest', BASE + 'icons/icon-192.png', BASE + 'icons/icon-512.png']
 
-self.addEventListener('install', () => {
-  self.skipWaiting()
+self.addEventListener('install', (event) => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE)
+    await Promise.all(SHELL.map((u) => cache.add(new Request(u, { cache: 'reload' })).catch(() => null)))
+    self.skipWaiting()
+  })())
 })
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    try {
-      const keys = await caches.keys()
-      await Promise.all(keys.map((k) => caches.delete(k)))
-    } catch (e) { /* تجاهل */ }
-    try {
-      const reg = self.registration
-      await reg.unregister()
-    } catch (e) { /* تجاهل */ }
-    try {
-      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
-      await Promise.all(clients.map((c) => c.navigate(c.url).catch(() => null)))
-    } catch (e) { /* تجاهل */ }
+    const keys = await caches.keys()
+    await Promise.all(keys.filter((k) => k.startsWith('prints-') && k !== CACHE).map((k) => caches.delete(k)))
+    await self.clients.claim()
   })())
 })
 
-/* مفيش fetch handler: كل الطلبات بتروح للشبكة مباشرة */
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET') return
+  const url = new URL(req.url)
+  if (url.origin !== self.location.origin) return
+
+  /* الصفحة: من الشبكة أولاً، ولو مفيش نت من الكاش */
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE)
+      try {
+        const fresh = await fetch(req)
+        if (fresh && fresh.ok) cache.put(BASE + 'index.html', fresh.clone())
+        return fresh
+      } catch {
+        return (await cache.match(BASE + 'index.html')) || (await cache.match(BASE)) || Response.error()
+      }
+    })())
+    return
+  }
+
+  /* الكود (JS/CSS): من الشبكة أولاً — عشان أي تحديث يوصل فورًا — والكاش احتياطي */
+  if (/\.(js|css)$/.test(url.pathname)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE)
+      try {
+        const fresh = await fetch(req, { cache: 'no-cache' })
+        if (fresh && fresh.ok) cache.put(req, fresh.clone())
+        return fresh
+      } catch {
+        return (await cache.match(req)) || Response.error()
+      }
+    })())
+    return
+  }
+
+  /* صور وخطوط وباقي الملفات: من الكاش فورًا مع تحديث في الخلفية */
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE)
+    const hit = await cache.match(req)
+    const network = fetch(req).then((res) => {
+      if (res && res.ok) cache.put(req, res.clone())
+      return res
+    }).catch(() => null)
+    return hit || (await network) || Response.error()
+  })())
+})
